@@ -24,29 +24,28 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
   }
 }
 
-void check_grad_ok(const GradCheckResult &res, const char *msg) {
+void check_grad_ok(const GradCheckResult& res, const char* msg) {
   if (!res.passed) {
-    std::cerr << "FAIL: " << msg << " (worst=(" << res.worst_row << ", "
-              << res.worst_col << "), analytic=" << res.worst_analytic
-              << ", numeric=" << res.worst_numeric
-              << ", max_abs_err=" << res.max_abs_error
-              << ", max_rel_err=" << res.max_rel_error << ")\n";
+    std::cerr << "FAIL: " << msg << " (worst=(" << res.worst_row << ", " << res.worst_col
+              << "), analytic=" << res.worst_analytic << ", numeric=" << res.worst_numeric
+              << ", max_abs_err=" << res.max_abs_error << ", max_rel_err=" << res.max_rel_error << ")\n";
     ++g_failures;
   }
 }
 
-template <typename Fn> void check_throws_invalid_arg(Fn &&fn, const char *msg) {
+template <typename Fn>
+void check_throws_invalid_arg(Fn&& fn, const char* msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const std::invalid_argument &) {
+  } catch (const std::invalid_argument&) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -59,27 +58,21 @@ void test_polynomial_and_failure_detection() {
   X << -1.2, 0.5, 2.0, 0.7, -0.8, 1.3;
   const Matrixd X_orig = X;
 
-  auto f = [&]() {
-    return (X.array().cube() - 2.0 * X.array().square() + 0.5 * X.array())
-        .sum();
-  };
+  auto f = [&]() { return (X.array().cube() - 2.0 * X.array().square() + 0.5 * X.array()).sum(); };
 
-  Matrixd analytic =
-      (3.0 * X.array().square() - 4.0 * X.array() + 0.5).matrix();
+  Matrixd analytic = (3.0 * X.array().square() - 4.0 * X.array() + 0.5).matrix();
 
   const GradCheckResult ok = check_gradient(X, analytic, f);
   check_grad_ok(ok, "Gradiente polinómico exacto debe pasar gradcheck");
   check(ok.max_abs_error < 1e-8, "Error absoluto polinómico debe ser < 1e-8");
-  check((X.array() == X_orig.array()).all(),
-        "check_gradient debe restaurar los valores exactos de param");
+  check((X.array() == X_orig.array()).all(), "check_gradient debe restaurar los valores exactos de param");
 
   // Introducimos un bug deliberado en (1, 2)
   Matrixd wrong = analytic;
   wrong(1, 2) += 1e-2;
   const GradCheckResult bad = check_gradient(X, wrong, f);
   check(!bad.passed, "Gradiente corrompido debe fallar gradcheck");
-  check(bad.worst_row == 1 && bad.worst_col == 2,
-        "gradcheck debe señalar exactamente la coordenada errónea (1, 2)");
+  check(bad.worst_row == 1 && bad.worst_col == 2, "gradcheck debe señalar exactamente la coordenada errónea (1, 2)");
 
   // Escalas mixtas: (0, 0) pasa con abs_err=5e-4 (escala 1000), (1, 1) falla
   // con abs_err=1e-4 (escala 0). worst_row/worst_col debe señalar la coordenada
@@ -100,9 +93,7 @@ void test_polynomial_and_failure_detection() {
   // Soporte de RowVectord (sesgos)
   RowVectord b(4);
   b << -0.5, 0.2, 1.1, -1.7;
-  auto fb = [&]() {
-    return (b.array().sin() + 0.5 * b.array().square()).sum();
-  };
+  auto fb = [&]() { return (b.array().sin() + 0.5 * b.array().square()).sum(); };
   RowVectord grad_b = (b.array().cos() + b.array()).matrix();
   const GradCheckResult ok_b = check_gradient(b, grad_b, fb);
   check_grad_ok(ok_b, "gradcheck debe funcionar sobre RowVectord");
@@ -110,9 +101,7 @@ void test_polynomial_and_failure_detection() {
   // Soporte de Vectord (vectores columna)
   Vectord v(3);
   v << 0.4, -1.3, 0.9;
-  auto fv = [&]() {
-    return (v.array().exp() - 0.25 * v.array().square()).sum();
-  };
+  auto fv = [&]() { return (v.array().exp() - 0.25 * v.array().square()).sum(); };
   Vectord grad_v = (v.array().exp() - 0.5 * v.array()).matrix();
   const GradCheckResult ok_v = check_gradient(v, grad_v, fv);
   check_grad_ok(ok_v, "gradcheck debe funcionar sobre Vectord");
@@ -153,20 +142,15 @@ void test_losses_via_gradcheck() {
   y_pred << 1.6, -0.5, 0.45, -0.8, 0.7, 1.7;
 
   const Loss losses[] = {
-      Loss::MSE,
-      Loss::MAE,
-      Loss::Huber,
-      Loss::BCEWithLogits,
-      Loss::SoftmaxCrossEntropy,
+      Loss::MSE, Loss::MAE, Loss::Huber, Loss::BCEWithLogits, Loss::SoftmaxCrossEntropy,
   };
 
   for (Loss lt : losses) {
     Matrixd d_loss(y_pred.rows(), y_pred.cols());
     (void)loss_and_grad<double>(y_true, y_pred, lt, d_loss, delta);
 
-    const GradCheckResult res = check_gradient(y_pred, d_loss, [&]() {
-      return loss_value<double>(y_true, y_pred, lt, delta);
-    });
+    const GradCheckResult res =
+        check_gradient(y_pred, d_loss, [&]() { return loss_value<double>(y_true, y_pred, lt, delta); });
     check_grad_ok(res, "Pérdida debe pasar check_gradient");
   }
 
@@ -177,9 +161,8 @@ void test_losses_via_gradcheck() {
   yb << 0.0, 1.0, 1.0, 0.0;
   Matrixd d_bce(2, 2);
   (void)loss_and_grad<double>(yb, p, Loss::BinaryCrossEntropy, d_bce);
-  const GradCheckResult res_bce = check_gradient(p, d_bce, [&]() {
-    return loss_value<double>(yb, p, Loss::BinaryCrossEntropy);
-  });
+  const GradCheckResult res_bce =
+      check_gradient(p, d_bce, [&]() { return loss_value<double>(yb, p, Loss::BinaryCrossEntropy); });
   check_grad_ok(res_bce, "BinaryCrossEntropy debe pasar check_gradient");
 }
 
@@ -223,8 +206,7 @@ void test_two_layer_mlp_chain() {
     const Matrixd dW2 = A1.transpose() * dZ2;
     const RowVectord db2 = dZ2.colwise().sum();
     const Matrixd dA1 = dZ2 * W2.transpose();
-    const Matrixd dZ1 =
-        activation_backward<double>(Z1, A1, dA1, Activation::Tanh);
+    const Matrixd dZ1 = activation_backward<double>(Z1, A1, dA1, Activation::Tanh);
     const Matrixd dW1 = X.transpose() * dZ1;
     const RowVectord db1 = dZ1.colwise().sum();
     const Matrixd dX = dZ1 * W1.transpose();
@@ -263,8 +245,7 @@ void test_two_layer_mlp_chain() {
     const Matrixd dW2 = A1.transpose() * dZ2;
     const RowVectord db2 = dZ2.colwise().sum();
     const Matrixd dA1 = dZ2 * W2.transpose();
-    const Matrixd dZ1 =
-        activation_backward<double>(Z1, A1, dA1, Activation::LeakyReLU);
+    const Matrixd dZ1 = activation_backward<double>(Z1, A1, dA1, Activation::LeakyReLU);
     const Matrixd dW1 = X.transpose() * dZ1;
     const RowVectord db1 = dZ1.colwise().sum();
     const Matrixd dX = dZ1 * W1.transpose();
@@ -282,19 +263,16 @@ void test_validations_and_edge_cases() {
   Matrixd bad_grad = Matrixd::Ones(2, 3);
   auto fn = [&]() { return X.squaredNorm(); };
 
-  check_throws_invalid_arg(
-      [&]() { (void)check_gradient(X, bad_grad, fn); },
-      "Dimensiones distintas deben lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { (void)check_gradient(X, bad_grad, fn); },
+                           "Dimensiones distintas deben lanzar invalid_argument");
 
   GradCheckConfig bad_eps;
   bad_eps.eps = 0.0;
-  check_throws_invalid_arg([&]() { (void)check_gradient(X, X, fn, bad_eps); },
-                           "eps <= 0 debe lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { (void)check_gradient(X, X, fn, bad_eps); }, "eps <= 0 debe lanzar invalid_argument");
 
   GradCheckConfig bad_tol;
   bad_tol.atol = -1e-6;
-  check_throws_invalid_arg([&]() { (void)check_gradient(X, X, fn, bad_tol); },
-                           "atol < 0 debe lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { (void)check_gradient(X, X, fn, bad_tol); }, "atol < 0 debe lanzar invalid_argument");
 
   Matrixd nan_grad = 2.0 * X;
   nan_grad(0, 1) = std::numeric_limits<double>::quiet_NaN();
@@ -303,10 +281,9 @@ void test_validations_and_edge_cases() {
         "Gradiente NaN debe fallar e indicar su posición");
 
   // Función que devuelve NaN debe fallar con seguridad
-  const GradCheckResult nan_fn_res = check_gradient(
-      X, 2.0 * X, []() { return std::numeric_limits<double>::quiet_NaN(); });
-  check(!nan_fn_res.passed && nan_fn_res.worst_row == 0 &&
-            nan_fn_res.worst_col == 0,
+  const GradCheckResult nan_fn_res =
+      check_gradient(X, 2.0 * X, []() { return std::numeric_limits<double>::quiet_NaN(); });
+  check(!nan_fn_res.passed && nan_fn_res.worst_row == 0 && nan_fn_res.worst_col == 0,
         "Función que devuelve NaN debe fallar e indicar su posición");
 
   // Seguridad frente a excepciones: param debe restaurarse si f() lanza
@@ -322,7 +299,7 @@ void test_validations_and_edge_cases() {
       }
       return X_throw.squaredNorm();
     });
-  } catch (const std::runtime_error &) {
+  } catch (const std::runtime_error&) {
     threw = true;
   }
   check(threw, "Excepción lanzada por f() debe propagarse");
@@ -330,8 +307,7 @@ void test_validations_and_edge_cases() {
         "param debe restaurarse exactamente incluso si f() lanza excepción");
 
   Matrixd empty_m(0, 2);
-  const GradCheckResult empty_res =
-      check_gradient(empty_m, empty_m, []() { return 0.0; });
+  const GradCheckResult empty_res = check_gradient(empty_m, empty_m, []() { return 0.0; });
   check(empty_res.passed, "Matriz vacía debe devolver passed=true");
 }
 

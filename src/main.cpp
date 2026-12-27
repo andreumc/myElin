@@ -4,42 +4,53 @@
 #include <myelin/myelin.hpp>
 
 int main() {
-  using myelin::Activation;
-  using myelin::Loss;
-  using myelin::Matrix;
-  using myelin::Optimizer;
-  using myelin::SequentialModel;
-  using myelin::TrainingConfig;
+  namespace nn = myelin::nn;
+  namespace optim = myelin::optim;
+  namespace data = myelin::data;
+  namespace metrics = myelin::metrics;
 
-  Matrix X(4, 2);
-  X << 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f;
+  nn::manual_seed(42ULL);
 
-  Matrix y(4, 1);
+  myelin::Matrixf X(4, 2);
+  X << 0.0f, 0.0f,
+       0.0f, 1.0f,
+       1.0f, 0.0f,
+       1.0f, 1.0f;
+
+  myelin::Matrixf y(4, 1);
   y << 0.0f, 1.0f, 1.0f, 0.0f;
 
-  SequentialModel model;
-  model.add_layer(2, 8, Activation::ReLU);
-  model.add_layer(8, 1, Activation::Sigmoid);
+  data::TensorDatasetf ds(X, y);
 
-  TrainingConfig cfg;
-  cfg.loss = Loss::BinaryCrossEntropy;
-  cfg.optimizer = Optimizer::Adam;
-  cfg.learning_rate = 0.03f;
-  cfg.epochs = 600;
-  cfg.batch_size = 0;
-  cfg.seed = 42;
+  nn::Sequential model;
+  model.emplace<nn::Linear>(2, 12, true, nn::InitScheme::XavierUniform)
+      .emplace<nn::Tanh>()
+      .emplace<nn::Linear>(12, 1, true, nn::InitScheme::XavierUniform);
+
+  optim::AdamW opt(model.parameters(), 0.05f, 0.9f, 0.999f, 1e-8f, 1e-4f);
+  optim::CosineAnnealingLR sched(opt, 300, 0.005f, 15, 0.1f);
+  nn::Trainer trainer(model, opt, myelin::Loss::BCEWithLogits, &sched);
+
+  nn::FitConfig cfg;
+  cfg.epochs = 300;
+  cfg.batch_size = 0; // full-batch
   cfg.verbose = true;
+  cfg.log_every = 60;
 
-  model.fit(X, y, cfg);
+  std::cout << model.summary() << '\n';
+  trainer.fit(ds, cfg);
 
-  const Matrix preds = model.predict(X);
-  std::cout << "\nPredicciones XOR:\n" << std::fixed << std::setprecision(4);
+  const myelin::Matrixf logits = trainer.predict(X);
+  const myelin::Matrixf probs = myelin::activation_forward<float>(logits, myelin::Activation::Sigmoid);
+  const double acc = metrics::binary_accuracy(y, logits, 0.0);
+
+  std::cout << "\nPredicciones XOR (accuracy=" << std::fixed << std::setprecision(1) << (acc * 100.0) << "%):\n"
+            << std::setprecision(4);
   for (Eigen::Index i = 0; i < X.rows(); ++i) {
-    const float prob = preds(i, 0);
-    const int cls = (prob > 0.5f) ? 1 : 0;
-    std::cout << "  [" << X(i, 0) << ", " << X(i, 1) << "] -> prob=" << prob
-              << " pred=" << cls << " real=" << static_cast<int>(y(i, 0))
-              << '\n';
+    const float prob = probs(i, 0);
+    const int cls = (logits(i, 0) > 0.0f) ? 1 : 0;
+    std::cout << "  [" << X(i, 0) << ", " << X(i, 1) << "] -> logit=" << std::setw(7) << logits(i, 0)
+              << " prob=" << prob << " pred=" << cls << " real=" << static_cast<int>(y(i, 0)) << '\n';
   }
 
   return 0;

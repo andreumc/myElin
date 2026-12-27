@@ -42,7 +42,7 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
@@ -50,11 +50,11 @@ void check(bool cond, const char *msg) {
 }
 
 template <typename Exc, typename Fn>
-void check_throws(Fn &&fn, const char *msg) {
+void check_throws(Fn&& fn, const char* msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const Exc &) {
+  } catch (const Exc&) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -62,8 +62,7 @@ void check_throws(Fn &&fn, const char *msg) {
   check(caught, msg);
 }
 
-std::size_t count_occurrences(const std::string &text,
-                              const std::string &needle) {
+std::size_t count_occurrences(const std::string& text, const std::string& needle) {
   std::size_t count = 0;
   std::size_t pos = 0;
   while ((pos = text.find(needle, pos)) != std::string::npos) {
@@ -104,30 +103,18 @@ void test_no_grad_guard() {
     Tensord t_act = relu(t_add);
     Tensord t_loss = mse_loss(y, t_act);
 
-    check(!t_add.requires_grad() && t_add.is_leaf(),
-          "add en NoGradGuard no debe registrar grafo");
-    check(!t_sub.requires_grad() && t_sub.is_leaf(),
-          "sub en NoGradGuard no debe registrar grafo");
-    check(!t_neg.requires_grad() && t_neg.is_leaf(),
-          "neg en NoGradGuard no debe registrar grafo");
-    check(!t_mul.requires_grad() && t_mul.is_leaf(),
-          "mul en NoGradGuard no debe registrar grafo");
-    check(!t_ms.requires_grad() && t_ms.is_leaf(),
-          "mul_scalar en NoGradGuard no debe registrar grafo");
-    check(!t_mm.requires_grad() && t_mm.is_leaf(),
-          "matmul en NoGradGuard no debe registrar grafo");
-    check(!t_tr.requires_grad() && t_tr.is_leaf(),
-          "transpose en NoGradGuard no debe registrar grafo");
-    check(!t_bias.requires_grad() && t_bias.is_leaf(),
-          "add_row_bias en NoGradGuard no debe registrar grafo");
-    check(!t_sum.requires_grad() && t_sum.is_leaf(),
-          "sum en NoGradGuard no debe registrar grafo");
-    check(!t_mean.requires_grad() && t_mean.is_leaf(),
-          "mean en NoGradGuard no debe registrar grafo");
-    check(!t_act.requires_grad() && t_act.is_leaf(),
-          "Activación en NoGradGuard no debe registrar grafo");
-    check(!t_loss.requires_grad() && t_loss.is_leaf(),
-          "Pérdida en NoGradGuard no debe registrar grafo");
+    check(!t_add.requires_grad() && t_add.is_leaf(), "add en NoGradGuard no debe registrar grafo");
+    check(!t_sub.requires_grad() && t_sub.is_leaf(), "sub en NoGradGuard no debe registrar grafo");
+    check(!t_neg.requires_grad() && t_neg.is_leaf(), "neg en NoGradGuard no debe registrar grafo");
+    check(!t_mul.requires_grad() && t_mul.is_leaf(), "mul en NoGradGuard no debe registrar grafo");
+    check(!t_ms.requires_grad() && t_ms.is_leaf(), "mul_scalar en NoGradGuard no debe registrar grafo");
+    check(!t_mm.requires_grad() && t_mm.is_leaf(), "matmul en NoGradGuard no debe registrar grafo");
+    check(!t_tr.requires_grad() && t_tr.is_leaf(), "transpose en NoGradGuard no debe registrar grafo");
+    check(!t_bias.requires_grad() && t_bias.is_leaf(), "add_row_bias en NoGradGuard no debe registrar grafo");
+    check(!t_sum.requires_grad() && t_sum.is_leaf(), "sum en NoGradGuard no debe registrar grafo");
+    check(!t_mean.requires_grad() && t_mean.is_leaf(), "mean en NoGradGuard no debe registrar grafo");
+    check(!t_act.requires_grad() && t_act.is_leaf(), "Activación en NoGradGuard no debe registrar grafo");
+    check(!t_loss.requires_grad() && t_loss.is_leaf(), "Pérdida en NoGradGuard no debe registrar grafo");
     check(std::abs(t_loss.item() - expected_mse) < 1e-12,
           "El valor de pérdida en NoGradGuard debe coincidir con el modo grad");
 
@@ -139,14 +126,11 @@ void test_no_grad_guard() {
         GradModeGuard enable(true);
         check(is_grad_enabled(), "GradModeGuard(true) debe reactivar");
         Tensord c = sigmoid(x);
-        check(c.requires_grad() && !c.is_leaf(),
-              "Operación bajo GradModeGuard(true) debe registrar grafo");
+        check(c.requires_grad() && !c.is_leaf(), "Operación bajo GradModeGuard(true) debe registrar grafo");
       }
-      check(!is_grad_enabled(),
-            "Al salir de GradModeGuard(true) debe restaurarse false");
+      check(!is_grad_enabled(), "Al salir de GradModeGuard(true) debe restaurarse false");
     }
-    check(!is_grad_enabled(),
-          "Al salir del NoGradGuard interno debe seguir desactivado");
+    check(!is_grad_enabled(), "Al salir del NoGradGuard interno debe seguir desactivado");
   }
 
   check(is_grad_enabled(), "Al salir de NoGradGuard debe restaurarse true");
@@ -156,10 +140,8 @@ void test_no_grad_guard() {
     NoGradGuard ng_exc;
     check(!is_grad_enabled(), "NoGradGuard activo antes de lanzar");
     throw std::runtime_error("test");
-  } catch (const std::runtime_error &) {
-  }
-  check(is_grad_enabled(),
-        "NoGradGuard debe restaurar el estado aunque se lance una excepción");
+  } catch (const std::runtime_error&) {}
+  check(is_grad_enabled(), "NoGradGuard debe restaurar el estado aunque se lance una excepción");
 }
 
 void test_fused_activations_gradcheck() {
@@ -185,8 +167,7 @@ void test_fused_activations_gradcheck() {
     Tensord out = forward();
     out.backward();
 
-    const auto res = check_gradient(z.matrix(), z.const_grad(),
-                                    [&]() { return forward().item(); });
+    const auto res = check_gradient(z.matrix(), z.const_grad(), [&]() { return forward().item(); });
     check(res.passed, "Activación fusionada falló gradcheck");
   }
 
@@ -197,12 +178,10 @@ void test_fused_activations_gradcheck() {
   Tensord s_out = sigmoid(ext);
   Tensord t_out = myelin::tanh(ext);
   Tensord sm_out = softmax(ext);
-  check(s_out.const_view().allFinite() && t_out.const_view().allFinite() &&
-            sm_out.const_view().allFinite(),
+  check(s_out.const_view().allFinite() && t_out.const_view().allFinite() && sm_out.const_view().allFinite(),
         "Activaciones en extremos ±1000 deben ser finitas");
   sum(s_out + t_out + sm_out).backward();
-  check(ext.const_grad().allFinite(),
-        "Gradientes de activaciones en extremos ±1000 deben ser finitos");
+  check(ext.const_grad().allFinite(), "Gradientes de activaciones en extremos ±1000 deben ser finitos");
 
   // Comprobación en float32 y deducción de leaky_alpha sin conflicto de tipo
   Matrixf mZf(1, 3);
@@ -210,13 +189,11 @@ void test_fused_activations_gradcheck() {
   Tensorf zf = Tensorf::from_matrix(mZf, true);
   Tensorf af = leaky_relu(zf, 0.2);
   sum(af).backward();
-  check(std::abs(zf.const_grad()(0, 0) - 0.2f) < 1e-6f &&
-            std::abs(zf.const_grad()(0, 1) - 1.0f) < 1e-6f,
+  check(std::abs(zf.const_grad()(0, 0) - 0.2f) < 1e-6f && std::abs(zf.const_grad()(0, 1) - 1.0f) < 1e-6f,
         "leaky_relu en float32 produjo gradiente incorrecto");
 
   // Tensores vacíos en activaciones (forward + backward bajo UBSan)
-  for (Activation act : {Activation::ReLU, Activation::Sigmoid,
-                         Activation::Tanh, Activation::Softmax}) {
+  for (Activation act : {Activation::ReLU, Activation::Sigmoid, Activation::Tanh, Activation::Softmax}) {
     Tensord empty_z = Tensord::zeros(0, 3, true);
     Tensord empty_a = activate(empty_z, act);
     Matrixd empty_g(0, 3);
@@ -235,11 +212,7 @@ void test_fused_losses_gradcheck() {
 
   constexpr double delta = 0.75;
   const Loss losses[] = {
-      Loss::MSE,
-      Loss::MAE,
-      Loss::Huber,
-      Loss::BCEWithLogits,
-      Loss::SoftmaxCrossEntropy,
+      Loss::MSE, Loss::MAE, Loss::Huber, Loss::BCEWithLogits, Loss::SoftmaxCrossEntropy,
   };
 
   for (Loss lt : losses) {
@@ -252,8 +225,7 @@ void test_fused_losses_gradcheck() {
     l.backward();
 
     check(!y_true.has_grad(), "y_true no debe acumular gradiente");
-    const auto res = check_gradient(y_pred.matrix(), y_pred.const_grad(),
-                                    [&]() { return forward().item(); });
+    const auto res = check_gradient(y_pred.matrix(), y_pred.const_grad(), [&]() { return forward().item(); });
     check(res.passed, "Pérdida fusionada falló gradcheck");
   }
 
@@ -269,9 +241,7 @@ void test_fused_losses_gradcheck() {
     auto forward = [&]() { return bce_loss(y_true, y_pred); };
     Tensord l = forward();
     l.backward();
-    check(check_gradient(y_pred.matrix(), y_pred.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(y_pred.matrix(), y_pred.const_grad(), [&]() { return forward().item(); }).passed,
           "bce_loss falló gradcheck");
   }
 
@@ -280,15 +250,11 @@ void test_fused_losses_gradcheck() {
     Tensord y_true = Tensord::from_matrix(mY, false);
     Tensord y_pred = Tensord::from_matrix(mPred, true);
     auto forward = [&]() {
-      return 0.7 * mse_loss(y_true, y_pred) +
-             0.3 * huber_loss(y_true, y_pred, delta) +
-             0.2 * mae_loss(y_true, y_pred);
+      return 0.7 * mse_loss(y_true, y_pred) + 0.3 * huber_loss(y_true, y_pred, delta) + 0.2 * mae_loss(y_true, y_pred);
     };
     Tensord total = forward();
     total.backward();
-    check(check_gradient(y_pred.matrix(), y_pred.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(y_pred.matrix(), y_pred.const_grad(), [&]() { return forward().item(); }).passed,
           "Pérdida compuesta ponderada falló gradcheck");
   }
 
@@ -297,8 +263,7 @@ void test_fused_losses_gradcheck() {
     Tensord y_true = Tensord::from_matrix(mY, false);
     Tensord y_pred = Tensord::from_matrix(mPred, false);
     Tensord l = mse_loss(y_true, y_pred);
-    check(!l.requires_grad() && l.is_leaf(),
-          "compute_loss sin requires_grad en y_pred no debe registrar grafo");
+    check(!l.requires_grad() && l.is_leaf(), "compute_loss sin requires_grad en y_pred no debe registrar grafo");
   }
 
   // Deducción en float32 para huber_loss con literal double
@@ -307,32 +272,24 @@ void test_fused_losses_gradcheck() {
     Tensorf yp = Tensorf::full(2, 2, 1.0f, true);
     Tensorf hl = huber_loss(yt, yp, 0.5);
     hl.backward();
-    check(yp.has_grad() && yp.const_grad().allFinite(),
-          "huber_loss en float32 debe producir gradiente finito");
+    check(yp.has_grad() && yp.const_grad().allFinite(), "huber_loss en float32 debe producir gradiente finito");
   }
 
   // Validaciones de errores
   Tensord bad_y = Tensord::ones(2, 2, true);
   Tensord pred = Tensord::ones(2, 2, true);
-  check_throws<std::invalid_argument>(
-      [&]() { (void)mse_loss(bad_y, pred); },
-      "compute_loss debe rechazar y_true con requires_grad=true");
+  check_throws<std::invalid_argument>([&]() { (void)mse_loss(bad_y, pred); },
+                                      "compute_loss debe rechazar y_true con requires_grad=true");
 
   check_throws<std::invalid_argument>(
-      [&]() {
-        (void)mse_loss(Tensord::zeros(0, 2, false), Tensord::zeros(0, 2, true));
-      },
+      [&]() { (void)mse_loss(Tensord::zeros(0, 2, false), Tensord::zeros(0, 2, true)); },
       "compute_loss debe rechazar tensores vacíos");
 
-  check_throws<std::invalid_argument>(
-      [&]() {
-        (void)mse_loss(Tensord::ones(2, 3, false), Tensord::ones(3, 2, true));
-      },
-      "compute_loss debe rechazar dimensiones incompatibles");
+  check_throws<std::invalid_argument>([&]() { (void)mse_loss(Tensord::ones(2, 3, false), Tensord::ones(3, 2, true)); },
+                                      "compute_loss debe rechazar dimensiones incompatibles");
 
-  check_throws<std::invalid_argument>(
-      [&]() { (void)huber_loss(Tensord::ones(2, 2, false), pred, 0.0); },
-      "huber_loss debe rechazar delta <= 0");
+  check_throws<std::invalid_argument>([&]() { (void)huber_loss(Tensord::ones(2, 2, false), pred, 0.0); },
+                                      "huber_loss debe rechazar delta <= 0");
 }
 
 void test_mlp_autograd_end_to_end() {
@@ -369,25 +326,15 @@ void test_mlp_autograd_end_to_end() {
     Tensord l = forward();
     l.backward();
 
-    check(check_gradient(X.matrix(), X.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(X.matrix(), X.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP SoftmaxCE: gradcheck X");
-    check(check_gradient(W1.matrix(), W1.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(W1.matrix(), W1.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP SoftmaxCE: gradcheck W1");
-    check(check_gradient(b1.matrix(), b1.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(b1.matrix(), b1.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP SoftmaxCE: gradcheck b1");
-    check(check_gradient(W2.matrix(), W2.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(W2.matrix(), W2.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP SoftmaxCE: gradcheck W2");
-    check(check_gradient(b2.matrix(), b2.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(b2.matrix(), b2.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP SoftmaxCE: gradcheck b2");
   }
 
@@ -416,25 +363,15 @@ void test_mlp_autograd_end_to_end() {
     Tensord l = forward();
     l.backward();
 
-    check(check_gradient(X.matrix(), X.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(X.matrix(), X.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP BCEWithLogits: gradcheck X");
-    check(check_gradient(W1.matrix(), W1.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(W1.matrix(), W1.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP BCEWithLogits: gradcheck W1");
-    check(check_gradient(b1.matrix(), b1.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(b1.matrix(), b1.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP BCEWithLogits: gradcheck b1");
-    check(check_gradient(W2.matrix(), W2.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(W2.matrix(), W2.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP BCEWithLogits: gradcheck W2");
-    check(check_gradient(b2.matrix(), b2.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(b2.matrix(), b2.const_grad(), [&]() { return forward().item(); }).passed,
           "MLP BCEWithLogits: gradcheck b2");
   }
 }
@@ -449,15 +386,11 @@ void test_dot_export() {
   Tensord loss = bce_with_logits_loss(y, h);
 
   const std::string dot = export_dot(loss, "mlp_step");
-  check(dot.find("digraph mlp_step {") != std::string::npos,
-        "DOT debe incluir cabecera digraph con nombre");
-  check(dot.find("BCEWithLogitsLoss") != std::string::npos,
-        "DOT debe incluir nodo BCEWithLogitsLoss");
+  check(dot.find("digraph mlp_step {") != std::string::npos, "DOT debe incluir cabecera digraph con nombre");
+  check(dot.find("BCEWithLogitsLoss") != std::string::npos, "DOT debe incluir nodo BCEWithLogitsLoss");
   check(dot.find("Tanh") != std::string::npos, "DOT debe incluir nodo Tanh");
-  check(dot.find("AddRowBias") != std::string::npos,
-        "DOT debe incluir nodo AddRowBias");
-  check(dot.find("MatMul") != std::string::npos,
-        "DOT debe incluir nodo MatMul");
+  check(dot.find("AddRowBias") != std::string::npos, "DOT debe incluir nodo AddRowBias");
+  check(dot.find("MatMul") != std::string::npos, "DOT debe incluir nodo MatMul");
   check(dot.find("->") != std::string::npos, "DOT debe incluir aristas");
 
   // Nombres de grafo con caracteres especiales o vacíos producen DOT válido
@@ -483,15 +416,11 @@ void test_dot_export() {
     check(ifs.good(), "write_dot_file debe crear un archivo legible");
     std::ostringstream buf;
     buf << ifs.rdbuf();
-    check(buf.str().find("digraph mlp_file {") != std::string::npos,
-          "Contenido escrito por write_dot_file incorrecto");
+    check(buf.str().find("digraph mlp_file {") != std::string::npos, "Contenido escrito por write_dot_file incorrecto");
   }
 
-  check_throws<std::runtime_error>(
-      [&]() {
-        write_dot_file(loss, "/nonexistent_mini_ml_dir/out.dot", "err");
-      },
-      "write_dot_file debe lanzar runtime_error si no puede abrir la ruta");
+  check_throws<std::runtime_error>([&]() { write_dot_file(loss, "/nonexistent_mini_ml_dir/out.dot", "err"); },
+                                   "write_dot_file debe lanzar runtime_error si no puede abrir la ruta");
 }
 
 } // namespace

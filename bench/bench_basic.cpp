@@ -12,8 +12,7 @@ using myelin::SequentialModel;
 using myelin::TrainingConfig;
 
 void benchmark_matmul(Eigen::Index N) {
-  std::cout << "=== 1. Benchmark GEMM (" << N << " x " << N
-            << " float32) ===\n";
+  std::cout << "=== 1. Benchmark GEMM (" << N << " x " << N << " float32) ===\n";
 
   Matrix A = Matrix::Random(N, N);
   Matrix B = Matrix::Random(N, N);
@@ -33,8 +32,7 @@ void benchmark_matmul(Eigen::Index N) {
   double flops = 2.0 * static_cast<double>(N) * N * N;
   double gflops = (flops / elapsed_sec) / 1e9;
 
-  std::cout << std::fixed << std::setprecision(2)
-            << "Tiempo medio: " << (elapsed_sec * 1000.0) << " ms\n"
+  std::cout << std::fixed << std::setprecision(2) << "Tiempo medio: " << (elapsed_sec * 1000.0) << " ms\n"
             << "Rendimiento:  " << gflops << " GFLOPS\n"
             << "Checksum:     " << C(0, 0) << "\n\n";
 }
@@ -71,15 +69,13 @@ void benchmark_neural_net() {
   double total_sec = std::chrono::duration<double>(t1 - t0).count();
   Matrix preds = model.predict(X.topRows(5));
 
-  std::cout << std::fixed << std::setprecision(3)
-            << "\nTiempo total entrenamiento: " << total_sec << " s\n"
+  std::cout << std::fixed << std::setprecision(3) << "\nTiempo total entrenamiento: " << total_sec << " s\n"
             << "Muestra pred[0, 0..3]: " << preds.row(0).head(4) << "\n"
             << "Muestra real[0, 0..3]: " << y.row(0).head(4) << "\n";
 }
 
 int main() {
-  std::cout << "Hilos OpenMP activos en Eigen: " << Eigen::nbThreads()
-            << "\n\n";
+  std::cout << "Hilos OpenMP activos en Eigen: " << Eigen::nbThreads() << "\n\n";
 
   benchmark_matmul(8192);
   benchmark_neural_net();

@@ -23,13 +23,16 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
   desacoplado), recorte de gradientes (`clip_grad_norm` y `clip_grad_value`) y
   planificadores (`ConstantLR`, `StepLR`, `ExponentialLR`, `LinearWarmupLR` y
   `CosineAnnealingLR` con _warmup_).
-- Capas modulares sobre _autograd_ en `myelin::nn`: `ModuleT`, `LinearT` (con
-  `InitScheme` Xavier/He/Zeros y bias opcional), módulos de activación (`ReLU`,
-  `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`), `DropoutT` invertido,
-  normalización fusionada (`BatchNorm1dT` con _running stats_ y corrección de
-  Bessel, y `LayerNormT`), `SequentialT` (propagación de `train()`/`eval()`,
-  deduplicación de parámetros y `summary()`) y semilla determinista
-  `myelin::nn::manual_seed`.
+- Capas modulares y bucle de entrenamiento sobre _autograd_ en `myelin::nn`:
+  `ModuleT` (parámetros y _buffers_ de estado), `LinearT` (con `InitScheme`
+  Xavier/He/Zeros y bias opcional), módulos de activación (`ReLU`, `LeakyReLU`,
+  `Sigmoid`, `Tanh`, `Softmax`), `DropoutT` invertido, normalización fusionada
+  (`BatchNorm1dT` con _running stats_ y corrección de Bessel, y `LayerNormT`),
+  `SequentialT` (propagación de `train()`/`eval()`, deduplicación de parámetros
+  y _buffers_, y `summary()`), `TrainerT` (bucle train/val desacoplado,
+  _early stopping_ con restauración de mejores pesos y _buffers_, `partial_fit`,
+  recorte de gradientes, métricas exactas en $O(1)$ de memoria y exportación
+  CSV del historial) y semilla determinista `myelin::nn::manual_seed`.
 - Pipeline de datos en `myelin::data`: `TensorDatasetT`, `train_val_split`
   determinista, `DataLoaderT` con soporte _range-based for_, barajado por época,
   `drop_last` y `reset_seed()`, lectura/escritura CSV sin dependencias
@@ -58,7 +61,7 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 - Verificación numérica de gradientes en `double` por diferencias finitas
   centradas (`gradcheck.hpp`).
 - Compilación con CMake Presets (`debug`, `sanitize`, `release`, `bench`),
-  Ninja, soporte OpenMP opcional, suite de 13 tests en CTest, suite histórica
+  Ninja, soporte OpenMP opcional, suite de 14 tests en CTest, suite histórica
   ejecutable en `progression/` (`MYELIN_BUILD_PROGRESSION=ON`) e integración
   continua con GitHub Actions (`release` y `sanitize`).
 
@@ -94,12 +97,13 @@ myElin/
 │       │   └── metrics.hpp         # MSE/RMSE/MAE/R2, confusion_matrix y ClassificationReport
 │       ├── nn/
 │       │   ├── activations.hpp     # Módulos ReLU, LeakyReLU, Sigmoid, Tanh y Softmax
-│       │   ├── containers.hpp      # SequentialT (train/eval, deduplicación y summary)
+│       │   ├── containers.hpp      # SequentialT (train/eval, deduplicación de params/buffers y summary)
 │       │   ├── dropout.hpp         # DropoutT invertido sobre autograd
 │       │   ├── linear.hpp          # LinearT con InitScheme (Xavier/He/Zeros) y bias opcional
-│       │   ├── module.hpp          # Clase base ModuleT y PRNG thread_local (manual_seed)
-│       │   ├── norm.hpp            # BatchNorm1dT (running stats + Bessel) y LayerNormT
-│       │   └── sequential.hpp      # Modelo secuencial legado parametrizado por precisión
+│       │   ├── module.hpp          # Clase base ModuleT (parameters/buffers) y PRNG thread_local
+│       │   ├── norm.hpp            # BatchNorm1dT (running stats + Bessel + buffers) y LayerNormT
+│       │   ├── sequential.hpp      # Modelo secuencial legado parametrizado por precisión
+│       │   └── trainer.hpp         # TrainerT (fit, partial_fit, early stopping, evaluate, CSV history)
 │       ├── optim/
 │       │   ├── adam.hpp            # Adam (L2 acoplado) y AdamW (weight decay desacoplado)
 │       │   ├── optimizer.hpp       # Clase base OptimizerT y clipping de gradientes
@@ -114,6 +118,7 @@ myElin/
 │   ├── 04_optim_schedulers.cpp     # Hito 04: Nesterov, RMSprop, AdamW, clipping y CosineWarmup
 │   ├── 05_nn_modules.cpp           # Hito 05: nn::Sequential, Linear, Dropout y train/eval
 │   ├── 06_norm_and_dataloader.cpp  # Hito 06: BatchNorm1d, LayerNorm y DataLoader mini-batch
+│   ├── 07_trainer_pipeline.cpp     # Hito 07: CSV, StandardScaler, Trainer, EarlyStopping y Report
 │   ├── common.hpp                  # Dataset espiral 3-clases y utilidades de formato
 │   └── README.md                   # Guía de los hitos progresivos
 ├── src/
@@ -133,7 +138,8 @@ myElin/
 │   ├── test_precision.cpp          # Tests de precisión float/double y reproducibilidad
 │   ├── test_scheduler.cpp          # Tests de los 5 LR schedulers y reset/resume
 │   ├── test_smoke.cpp              # Tests automáticos (mini-batch, XOR, validaciones)
-│   └── test_tensor.cpp             # Tests de Tensor, vistas externas y gradientes
+│   ├── test_tensor.cpp             # Tests de Tensor, vistas externas y gradientes
+│   └── test_trainer.cpp            # Tests de Trainer, early stopping, buffers BN, partial_fit y CSV
 ├── .gitignore
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -183,25 +189,33 @@ ln -sf build/release/compile_commands.json compile_commands.json
 ```cpp
 #include <myelin/myelin.hpp>
 
-myelin::SequentialModel model;
-model.add_layer(2, 8, myelin::Activation::ReLU);
-model.add_layer(8, 1, myelin::Activation::Sigmoid);
+namespace nn = myelin::nn;
+namespace optim = myelin::optim;
+namespace data = myelin::data;
 
-myelin::TrainingConfig cfg;
-cfg.loss = myelin::Loss::BinaryCrossEntropy;
-cfg.optimizer = myelin::Optimizer::Adam;
-cfg.learning_rate = 0.03f;
-cfg.epochs = 600;
+nn::manual_seed(42ULL);
+data::TensorDatasetf ds(X, y);
+
+nn::Sequential model;
+model.emplace<nn::Linear>(2, 12, true, nn::InitScheme::XavierUniform)
+    .emplace<nn::Tanh>()
+    .emplace<nn::Linear>(12, 1, true, nn::InitScheme::XavierUniform);
+
+optim::AdamW opt(model.parameters(), 0.05f, 0.9f, 0.999f, 1e-8f, 1e-4f);
+optim::CosineAnnealingLR sched(opt, 300, 0.005f, 15, 0.1f);
+nn::Trainer trainer(model, opt, myelin::Loss::BCEWithLogits, &sched);
+
+nn::FitConfig cfg;
+cfg.epochs = 300;
 cfg.batch_size = 0; // 0 = full-batch
-cfg.seed = 42;
 
-model.fit(X, y, cfg);
-myelin::Matrix preds = model.predict(X);
+trainer.fit(ds, cfg);
+myelin::Matrixf logits = trainer.predict(X);
 ```
 
 ## Progresión histórica (`progression/`)
 
-La carpeta [progression/](progression/README.md) compila 6 ejecutables
+La carpeta [progression/](progression/README.md) compila 7 ejecutables
 (`MYELIN_BUILD_PROGRESSION=ON` por defecto, fuera de CTest) que resuelven el
 mismo problema de clasificación no lineal (espiral de 3 clases) usando solo las
 capacidades disponibles en cada hito de la librería:

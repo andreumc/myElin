@@ -24,7 +24,8 @@ constexpr Eigen::Index kNumClasses = 3;
 constexpr std::uint64_t kDatasetSeed = 2026ULL;
 constexpr std::uint64_t kModelSeed = 1234ULL;
 
-template <typename Scalar> struct SpiralDatasetT {
+template <typename Scalar>
+struct SpiralDatasetT {
   myelin::MatrixT<Scalar> x_train;
   myelin::MatrixT<Scalar> y_train;
   myelin::MatrixT<Scalar> x_val;
@@ -32,10 +33,8 @@ template <typename Scalar> struct SpiralDatasetT {
 };
 
 template <typename Scalar>
-SpiralDatasetT<Scalar> make_spiral_dataset(Eigen::Index train_per_class = 120,
-                                           Eigen::Index val_per_class = 100,
-                                           double noise_std = 0.16,
-                                           std::uint64_t seed = kDatasetSeed) {
+SpiralDatasetT<Scalar> make_spiral_dataset(Eigen::Index train_per_class = 120, Eigen::Index val_per_class = 100,
+                                           double noise_std = 0.16, std::uint64_t seed = kDatasetSeed) {
   constexpr double kTwoPi = 6.28318530717958647692;
 
   std::mt19937_64 rng(seed);
@@ -52,11 +51,9 @@ SpiralDatasetT<Scalar> make_spiral_dataset(Eigen::Index train_per_class = 120,
 
     Eigen::Index raw_idx = 0;
     for (Eigen::Index c = 0; c < kNumClasses; ++c) {
-      const double phase =
-          kTwoPi * static_cast<double>(c) / static_cast<double>(kNumClasses);
+      const double phase = kTwoPi * static_cast<double>(c) / static_cast<double>(kNumClasses);
       for (Eigen::Index i = 0; i < per_class; ++i) {
-        const double r =
-            (static_cast<double>(i) + 0.5) / static_cast<double>(per_class);
+        const double r = (static_cast<double>(i) + 0.5) / static_cast<double>(per_class);
         const double theta = 4.5 * r + phase;
         const Eigen::Index row = perm[static_cast<std::size_t>(raw_idx++)];
 
@@ -70,13 +67,11 @@ SpiralDatasetT<Scalar> make_spiral_dataset(Eigen::Index train_per_class = 120,
 
   auto [x_tr, y_tr] = build_split(train_per_class);
   auto [x_va, y_va] = build_split(val_per_class);
-  return SpiralDatasetT<Scalar>{std::move(x_tr), std::move(y_tr),
-                                std::move(x_va), std::move(y_va)};
+  return SpiralDatasetT<Scalar>{std::move(x_tr), std::move(y_tr), std::move(x_va), std::move(y_va)};
 }
 
 template <typename Scalar>
-myelin::MatrixT<Scalar> init_xavier_normal(Eigen::Index rows, Eigen::Index cols,
-                                           std::mt19937_64 &rng) {
+myelin::MatrixT<Scalar> init_xavier_normal(Eigen::Index rows, Eigen::Index cols, std::mt19937_64& rng) {
   const double stddev = std::sqrt(2.0 / static_cast<double>(rows + cols));
   std::normal_distribution<double> dist(0.0, stddev);
   myelin::MatrixT<Scalar> mat(rows, cols);
@@ -89,8 +84,7 @@ myelin::MatrixT<Scalar> init_xavier_normal(Eigen::Index rows, Eigen::Index cols,
 }
 
 template <typename Scalar>
-myelin::MatrixT<Scalar> init_he_normal(Eigen::Index rows, Eigen::Index cols,
-                                       std::mt19937_64 &rng) {
+myelin::MatrixT<Scalar> init_he_normal(Eigen::Index rows, Eigen::Index cols, std::mt19937_64& rng) {
   const double stddev = std::sqrt(2.0 / static_cast<double>(rows));
   std::normal_distribution<double> dist(0.0, stddev);
   myelin::MatrixT<Scalar> mat(rows, cols);
@@ -103,8 +97,7 @@ myelin::MatrixT<Scalar> init_he_normal(Eigen::Index rows, Eigen::Index cols,
 }
 
 template <typename Scalar>
-double classification_accuracy(const myelin::MatrixT<Scalar> &scores,
-                               const myelin::MatrixT<Scalar> &y_one_hot) {
+double classification_accuracy(const myelin::MatrixT<Scalar>& scores, const myelin::MatrixT<Scalar>& y_one_hot) {
   const Eigen::Index n = scores.rows();
   if (n == 0) {
     return 0.0;
@@ -123,8 +116,7 @@ double classification_accuracy(const myelin::MatrixT<Scalar> &scores,
 }
 
 template <typename Scalar>
-double classification_accuracy(const myelin::TensorT<Scalar> &scores,
-                               const myelin::TensorT<Scalar> &y_one_hot) {
+double classification_accuracy(const myelin::TensorT<Scalar>& scores, const myelin::TensorT<Scalar>& y_one_hot) {
   const auto pv = scores.const_view();
   const auto tv = y_one_hot.const_view();
   const Eigen::Index n = pv.rows();
@@ -153,33 +145,28 @@ struct MetricsRow {
   double elapsed_ms = 0.0;
 };
 
-inline void print_banner(const std::string &milestone) {
+inline void print_banner(const std::string& milestone) {
   std::cout << '\n' << milestone << "\n\n";
 }
 
-inline void print_table(const std::vector<MetricsRow> &rows) {
+inline void print_table(const std::vector<MetricsRow>& rows) {
   std::cout << '\n'
-            << std::left << std::setw(36) << "Configuración" << std::right
-            << std::setw(10) << "Tr Loss" << std::setw(10) << "Val Loss"
-            << std::setw(10) << "Tr Acc" << std::setw(10) << "Val Acc"
-            << std::setw(9) << "Gap" << std::setw(11) << "Tiempo\n";
+            << std::left << std::setw(36) << "Configuración" << std::right << std::setw(10) << "Tr Loss"
+            << std::setw(10) << "Val Loss" << std::setw(10) << "Tr Acc" << std::setw(10) << "Val Acc" << std::setw(9)
+            << "Gap" << std::setw(11) << "Tiempo\n";
   std::cout << std::string(96, '-') << '\n';
 
-  for (const auto &r : rows) {
+  for (const auto& r : rows) {
     const double gap = r.train_acc - r.val_acc;
-    std::cout << std::left << std::setw(36) << r.label << std::right
-              << std::fixed << std::setprecision(4) << std::setw(10)
-              << r.train_loss << std::setw(10) << r.val_loss
-              << std::setprecision(1) << std::setw(9) << r.train_acc << "%"
-              << std::setw(9) << r.val_acc << "%" << std::showpos
-              << std::setw(8) << gap << "%" << std::noshowpos
-              << std::setprecision(1) << std::setw(8) << r.elapsed_ms
-              << " ms\n";
+    std::cout << std::left << std::setw(36) << r.label << std::right << std::fixed << std::setprecision(4)
+              << std::setw(10) << r.train_loss << std::setw(10) << r.val_loss << std::setprecision(1) << std::setw(9)
+              << r.train_acc << "%" << std::setw(9) << r.val_acc << "%" << std::showpos << std::setw(8) << gap << "%"
+              << std::noshowpos << std::setprecision(1) << std::setw(8) << r.elapsed_ms << " ms\n";
   }
   std::cout << '\n';
 }
 
-inline bool parse_verbose_flag(int argc, char **argv, const char *desc) {
+inline bool parse_verbose_flag(int argc, char** argv, const char* desc) {
   bool verbose = false;
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];

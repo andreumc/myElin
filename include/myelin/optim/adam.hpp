@@ -9,7 +9,8 @@
 
 namespace myelin::optim {
 
-template <typename Scalar> struct AdamConfigT {
+template <typename Scalar>
+struct AdamConfigT {
   Scalar learning_rate = static_cast<Scalar>(0.001);
   Scalar beta1 = static_cast<Scalar>(0.9);
   Scalar beta2 = static_cast<Scalar>(0.999);
@@ -18,17 +19,17 @@ template <typename Scalar> struct AdamConfigT {
   bool decoupled_weight_decay = false;
 };
 
-template <typename Scalar> class AdamT : public OptimizerT<Scalar> {
+template <typename Scalar>
+class AdamT : public OptimizerT<Scalar> {
 public:
   using Base = OptimizerT<Scalar>;
   using TensorType = typename Base::TensorType;
   using MatrixType = typename Base::MatrixType;
   using ConfigType = AdamConfigT<Scalar>;
 
-  AdamT(std::vector<TensorType> params, const ConfigType &cfg = {})
-      : Base(std::move(params), cfg.learning_rate), beta1_(cfg.beta1),
-        beta2_(cfg.beta2), eps_(cfg.eps), weight_decay_(cfg.weight_decay),
-        decoupled_weight_decay_(cfg.decoupled_weight_decay),
+  AdamT(std::vector<TensorType> params, const ConfigType& cfg = {})
+      : Base(std::move(params), cfg.learning_rate), beta1_(cfg.beta1), beta2_(cfg.beta2), eps_(cfg.eps),
+        weight_decay_(cfg.weight_decay), decoupled_weight_decay_(cfg.decoupled_weight_decay),
         states_(this->params_.size()) {
     detail::validate_unit_open_right(beta1_, "Adam: beta1");
     detail::validate_unit_open_right(beta2_, "Adam: beta2");
@@ -36,13 +37,10 @@ public:
     detail::validate_non_negative(weight_decay_, "Adam: weight_decay");
   }
 
-  AdamT(std::vector<TensorType> params, Scalar lr,
-        Scalar beta1 = static_cast<Scalar>(0.9),
-        Scalar beta2 = static_cast<Scalar>(0.999),
-        Scalar eps = ScalarTraits<Scalar>::adam_eps,
+  AdamT(std::vector<TensorType> params, Scalar lr, Scalar beta1 = static_cast<Scalar>(0.9),
+        Scalar beta2 = static_cast<Scalar>(0.999), Scalar eps = ScalarTraits<Scalar>::adam_eps,
         Scalar weight_decay = Scalar{0}, bool decoupled_weight_decay = false)
-      : AdamT(std::move(params), ConfigType{lr, beta1, beta2, eps, weight_decay,
-                                            decoupled_weight_decay}) {}
+      : AdamT(std::move(params), ConfigType{lr, beta1, beta2, eps, weight_decay, decoupled_weight_decay}) {}
 
   void step() override {
     const Scalar lr = this->lr_;
@@ -51,7 +49,7 @@ public:
     const Scalar one_minus_b2 = one - beta2_;
 
     for (std::size_t i = 0; i < this->params_.size(); ++i) {
-      auto &p = this->params_[i];
+      auto& p = this->params_[i];
       if (!Base::is_updatable(p)) {
         continue;
       }
@@ -70,7 +68,7 @@ public:
         }
       }
 
-      auto &st = states_[i];
+      auto& st = states_[i];
       if (!st.initialized) {
         st.m = MatrixType::Zero(p.rows(), p.cols());
         st.v = MatrixType::Zero(p.rows(), p.cols());
@@ -78,19 +76,13 @@ public:
       }
 
       ++st.t;
-      const Scalar bc1 =
-          static_cast<Scalar>(1.0 - std::pow(static_cast<double>(beta1_),
-                                             static_cast<double>(st.t)));
-      const Scalar bc2 =
-          static_cast<Scalar>(1.0 - std::pow(static_cast<double>(beta2_),
-                                             static_cast<double>(st.t)));
+      const Scalar bc1 = static_cast<Scalar>(1.0 - std::pow(static_cast<double>(beta1_), static_cast<double>(st.t)));
+      const Scalar bc2 = static_cast<Scalar>(1.0 - std::pow(static_cast<double>(beta2_), static_cast<double>(st.t)));
 
       st.m = beta1_ * st.m + one_minus_b1 * grad;
-      st.v.array() =
-          beta2_ * st.v.array() + one_minus_b2 * grad.array().square();
+      st.v.array() = beta2_ * st.v.array() + one_minus_b2 * grad.array().square();
 
-      data.array() -=
-          lr * ((st.m.array() / bc1) / ((st.v.array() / bc2).sqrt() + eps_));
+      data.array() -= lr * ((st.m.array() / bc1) / ((st.v.array() / bc2).sqrt() + eps_));
     }
 
     ++this->step_count_;
@@ -100,9 +92,7 @@ public:
   Scalar beta2() const noexcept { return beta2_; }
   Scalar eps() const noexcept { return eps_; }
   Scalar weight_decay() const noexcept { return weight_decay_; }
-  bool decoupled_weight_decay() const noexcept {
-    return decoupled_weight_decay_;
-  }
+  bool decoupled_weight_decay() const noexcept { return decoupled_weight_decay_; }
 
 private:
   struct ParamState {
@@ -121,22 +111,19 @@ private:
 };
 
 // AdamW: variante con weight decay desacoplado activado por defecto (0.01)
-template <typename Scalar> class AdamWT : public AdamT<Scalar> {
+template <typename Scalar>
+class AdamWT : public AdamT<Scalar> {
 public:
   using Base = AdamT<Scalar>;
   using TensorType = typename Base::TensorType;
   using ConfigType = AdamConfigT<Scalar>;
 
   AdamWT(std::vector<TensorType> params, Scalar lr = static_cast<Scalar>(0.001),
-         Scalar beta1 = static_cast<Scalar>(0.9),
-         Scalar beta2 = static_cast<Scalar>(0.999),
-         Scalar eps = ScalarTraits<Scalar>::adam_eps,
-         Scalar weight_decay = static_cast<Scalar>(0.01))
-      : Base(std::move(params),
-             ConfigType{lr, beta1, beta2, eps, weight_decay, true}) {}
+         Scalar beta1 = static_cast<Scalar>(0.9), Scalar beta2 = static_cast<Scalar>(0.999),
+         Scalar eps = ScalarTraits<Scalar>::adam_eps, Scalar weight_decay = static_cast<Scalar>(0.01))
+      : Base(std::move(params), ConfigType{lr, beta1, beta2, eps, weight_decay, true}) {}
 
-  AdamWT(std::vector<TensorType> params, ConfigType cfg)
-      : Base(std::move(params), make_decoupled(cfg)) {}
+  AdamWT(std::vector<TensorType> params, ConfigType cfg) : Base(std::move(params), make_decoupled(cfg)) {}
 
 private:
   static ConfigType make_decoupled(ConfigType cfg) {

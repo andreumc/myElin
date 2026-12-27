@@ -11,14 +11,12 @@
 namespace myelin {
 
 template <typename Scalar>
-void SequentialModelT<Scalar>::add_layer(uint32_t in_dim, uint32_t out_dim,
-                                         Activation act) {
+void SequentialModelT<Scalar>::add_layer(uint32_t in_dim, uint32_t out_dim, Activation act) {
   if (in_dim == 0 || out_dim == 0) {
     throw std::invalid_argument("Las dimensiones de la capa deben ser > 0.");
   }
   if (!specs_.empty() && specs_.back().out_dim != in_dim) {
-    throw std::invalid_argument(
-        "in_dim no coincide con out_dim de la capa anterior.");
+    throw std::invalid_argument("in_dim no coincide con out_dim de la capa anterior.");
   }
   specs_.push_back({in_dim, out_dim, act});
 }
@@ -38,16 +36,12 @@ void SequentialModelT<Scalar>::init_parameters(uint32_t seed) {
     const uint32_t out_d = specs_[l].out_dim;
 
     // He uniforme para ReLU / LeakyReLU, Xavier/Glorot uniforme para el resto
-    const bool use_he = (specs_[l].activation == Activation::ReLU ||
-                         specs_[l].activation == Activation::LeakyReLU);
-    const Scalar scale =
-        use_he ? std::sqrt(static_cast<Scalar>(6) / static_cast<Scalar>(in_d))
-               : std::sqrt(static_cast<Scalar>(6) /
-                           static_cast<Scalar>(in_d + out_d));
+    const bool use_he = (specs_[l].activation == Activation::ReLU || specs_[l].activation == Activation::LeakyReLU);
+    const Scalar scale = use_he ? std::sqrt(static_cast<Scalar>(6) / static_cast<Scalar>(in_d))
+                                : std::sqrt(static_cast<Scalar>(6) / static_cast<Scalar>(in_d + out_d));
 
     std::uniform_real_distribution<Scalar> dist(-scale, scale);
-    weights_[l] = MatrixType::NullaryExpr(static_cast<Eigen::Index>(in_d),
-                                          static_cast<Eigen::Index>(out_d),
+    weights_[l] = MatrixType::NullaryExpr(static_cast<Eigen::Index>(in_d), static_cast<Eigen::Index>(out_d),
                                           [&]() { return dist(gen); });
     biases_[l] = RowVectorType::Zero(static_cast<Eigen::Index>(out_d));
   }
@@ -75,8 +69,7 @@ void SequentialModelT<Scalar>::allocate_buffers(Eigen::Index max_batch_size) {
 }
 
 template <typename Scalar>
-Eigen::Ref<const MatrixT<Scalar>> SequentialModelT<Scalar>::forward_train(
-    const Eigen::Ref<const MatrixType> &X_batch) {
+Eigen::Ref<const MatrixT<Scalar>> SequentialModelT<Scalar>::forward_train(const Eigen::Ref<const MatrixType>& X_batch) {
   const Eigen::Index bs = X_batch.rows();
 
   for (size_t l = 0; l < specs_.size(); ++l) {
@@ -96,17 +89,15 @@ Eigen::Ref<const MatrixT<Scalar>> SequentialModelT<Scalar>::forward_train(
 }
 
 template <typename Scalar>
-Scalar SequentialModelT<Scalar>::compute_loss_and_grad(
-    const Eigen::Ref<const MatrixType> &y_true,
-    const Eigen::Ref<const MatrixType> &y_pred, Loss loss_type,
-    Eigen::Ref<MatrixType> d_loss, Scalar huber_delta) const {
+Scalar SequentialModelT<Scalar>::compute_loss_and_grad(const Eigen::Ref<const MatrixType>& y_true,
+                                                       const Eigen::Ref<const MatrixType>& y_pred, Loss loss_type,
+                                                       Eigen::Ref<MatrixType> d_loss, Scalar huber_delta) const {
   return loss_and_grad<Scalar>(y_true, y_pred, loss_type, d_loss, huber_delta);
 }
 
 template <typename Scalar>
-void SequentialModelT<Scalar>::backward(
-    const Eigen::Ref<const MatrixType> &X_batch,
-    const Eigen::Ref<const MatrixType> &d_loss) {
+void SequentialModelT<Scalar>::backward(const Eigen::Ref<const MatrixType>& X_batch,
+                                        const Eigen::Ref<const MatrixType>& d_loss) {
   const Eigen::Index bs = X_batch.rows();
   MatrixType delta = d_loss;
 
@@ -114,8 +105,7 @@ void SequentialModelT<Scalar>::backward(
     auto Z = buffers_[l].Z.topRows(bs);
     auto dZ = buffers_[l].dZ.topRows(bs);
 
-    activation_backward<Scalar>(Z, buffers_[l].A.topRows(bs), delta,
-                                specs_[l].activation, dZ);
+    activation_backward<Scalar>(Z, buffers_[l].A.topRows(bs), delta, specs_[l].activation, dZ);
 
     if (l == 0) {
       buffers_[l].dW.noalias() = X_batch.transpose() * dZ;
@@ -132,7 +122,7 @@ void SequentialModelT<Scalar>::backward(
 }
 
 template <typename Scalar>
-void SequentialModelT<Scalar>::optimize(const ConfigType &config) {
+void SequentialModelT<Scalar>::optimize(const ConfigType& config) {
   const Scalar lr = config.learning_rate;
 
   if (config.optimizer == Optimizer::SGD) {
@@ -151,70 +141,56 @@ void SequentialModelT<Scalar>::optimize(const ConfigType &config) {
     const Scalar bc2 = one - std::pow(beta2, static_cast<Scalar>(adam_t_));
 
     for (size_t l = 0; l < specs_.size(); ++l) {
-      auto &b = buffers_[l];
+      auto& b = buffers_[l];
 
       b.m_W = beta1 * b.m_W + (one - beta1) * b.dW;
-      b.v_W.array() =
-          beta2 * b.v_W.array() + (one - beta2) * b.dW.array().square();
-      weights_[l].array() -=
-          lr * ((b.m_W.array() / bc1) / ((b.v_W.array() / bc2).sqrt() + eps));
+      b.v_W.array() = beta2 * b.v_W.array() + (one - beta2) * b.dW.array().square();
+      weights_[l].array() -= lr * ((b.m_W.array() / bc1) / ((b.v_W.array() / bc2).sqrt() + eps));
 
       b.m_b = beta1 * b.m_b + (one - beta1) * b.db;
-      b.v_b.array() =
-          beta2 * b.v_b.array() + (one - beta2) * b.db.array().square();
-      biases_[l].array() -=
-          lr * ((b.m_b.array() / bc1) / ((b.v_b.array() / bc2).sqrt() + eps));
+      b.v_b.array() = beta2 * b.v_b.array() + (one - beta2) * b.db.array().square();
+      biases_[l].array() -= lr * ((b.m_b.array() / bc1) / ((b.v_b.array() / bc2).sqrt() + eps));
     }
   }
 }
 
 template <typename Scalar>
-void SequentialModelT<Scalar>::fit(const MatrixType &X, const MatrixType &y,
-                                   const ConfigType &config) {
+void SequentialModelT<Scalar>::fit(const MatrixType& X, const MatrixType& y, const ConfigType& config) {
   if (specs_.empty()) {
     throw std::runtime_error("El modelo no tiene capas.");
   }
   if (X.rows() == 0 || y.rows() == 0) {
     throw std::invalid_argument("X e y deben contener al menos una muestra.");
   }
-  if (X.rows() != y.rows() ||
-      X.cols() != static_cast<Eigen::Index>(specs_.front().in_dim) ||
+  if (X.rows() != y.rows() || X.cols() != static_cast<Eigen::Index>(specs_.front().in_dim) ||
       y.cols() != static_cast<Eigen::Index>(specs_.back().out_dim)) {
-    throw std::invalid_argument(
-        "Dimensiones de X o y incompatibles con el modelo.");
+    throw std::invalid_argument("Dimensiones de X o y incompatibles con el modelo.");
   }
   if (config.epochs == 0) {
     throw std::invalid_argument("epochs debe ser > 0.");
   }
-  if (!std::isfinite(config.learning_rate) ||
-      config.learning_rate <= Scalar{0}) {
+  if (!std::isfinite(config.learning_rate) || config.learning_rate <= Scalar{0}) {
     throw std::invalid_argument("learning_rate debe ser finito y > 0.");
   }
-  if ((config.loss == Loss::BCEWithLogits ||
-       config.loss == Loss::SoftmaxCrossEntropy) &&
+  if ((config.loss == Loss::BCEWithLogits || config.loss == Loss::SoftmaxCrossEntropy) &&
       specs_.back().activation != Activation::Linear) {
-    throw std::invalid_argument(
-        "Las pérdidas con logits requieren Activation::Linear en la capa de "
-        "salida.");
+    throw std::invalid_argument("Las pérdidas con logits requieren Activation::Linear en la capa de "
+                                "salida.");
   }
-  if (config.loss == Loss::Huber &&
-      (!std::isfinite(config.huber_delta) || config.huber_delta <= Scalar{0})) {
+  if (config.loss == Loss::Huber && (!std::isfinite(config.huber_delta) || config.huber_delta <= Scalar{0})) {
     throw std::invalid_argument("huber_delta debe ser finito y > 0.");
   }
 
   init_parameters(config.seed);
 
   const Eigen::Index num_samples = X.rows();
-  const Eigen::Index batch_size =
-      (config.batch_size == 0 ||
-       static_cast<Eigen::Index>(config.batch_size) > num_samples)
-          ? num_samples
-          : static_cast<Eigen::Index>(config.batch_size);
+  const Eigen::Index batch_size = (config.batch_size == 0 || static_cast<Eigen::Index>(config.batch_size) > num_samples)
+                                      ? num_samples
+                                      : static_cast<Eigen::Index>(config.batch_size);
 
   allocate_buffers(batch_size);
 
-  MatrixType d_loss(batch_size,
-                    static_cast<Eigen::Index>(specs_.back().out_dim));
+  MatrixType d_loss(batch_size, static_cast<Eigen::Index>(specs_.back().out_dim));
   MatrixType X_batch(batch_size, X.cols());
   MatrixType y_batch(batch_size, y.cols());
 
@@ -222,8 +198,7 @@ void SequentialModelT<Scalar>::fit(const MatrixType &X, const MatrixType &y,
   std::iota(indices.begin(), indices.end(), Eigen::Index{0});
   std::mt19937 rng(config.seed);
 
-  const uint32_t print_interval =
-      (config.epochs >= 10) ? (config.epochs / 10) : 1;
+  const uint32_t print_interval = (config.epochs >= 10) ? (config.epochs / 10) : 1;
 
   for (uint32_t epoch = 0; epoch < config.epochs; ++epoch) {
     Scalar epoch_loss_sum = Scalar{0};
@@ -238,8 +213,7 @@ void SequentialModelT<Scalar>::fit(const MatrixType &X, const MatrixType &y,
 
       if (batch_size == num_samples) {
         Eigen::Ref<const MatrixType> preds = forward_train(X);
-        batch_loss = compute_loss_and_grad(y, preds, config.loss, d_loss,
-                                           config.huber_delta);
+        batch_loss = compute_loss_and_grad(y, preds, config.loss, d_loss, config.huber_delta);
         backward(X, d_loss);
       } else {
         for (Eigen::Index i = 0; i < current_bs; ++i) {
@@ -253,8 +227,7 @@ void SequentialModelT<Scalar>::fit(const MatrixType &X, const MatrixType &y,
         auto d_loss_view = d_loss.topRows(current_bs);
 
         Eigen::Ref<const MatrixType> preds = forward_train(X_view);
-        batch_loss = compute_loss_and_grad(y_view, preds, config.loss,
-                                           d_loss_view, config.huber_delta);
+        batch_loss = compute_loss_and_grad(y_view, preds, config.loss, d_loss_view, config.huber_delta);
         backward(X_view, d_loss_view);
       }
 
@@ -262,23 +235,20 @@ void SequentialModelT<Scalar>::fit(const MatrixType &X, const MatrixType &y,
       optimize(config);
     }
 
-    if (config.verbose &&
-        (epoch % print_interval == 0 || epoch == config.epochs - 1)) {
+    if (config.verbose && (epoch % print_interval == 0 || epoch == config.epochs - 1)) {
       std::cout << "Epoch " << (epoch + 1) << "/" << config.epochs
-                << " - Loss: "
-                << (epoch_loss_sum / static_cast<Scalar>(num_samples)) << '\n';
+                << " - Loss: " << (epoch_loss_sum / static_cast<Scalar>(num_samples)) << '\n';
     }
   }
 }
 
 template <typename Scalar>
-MatrixT<Scalar> SequentialModelT<Scalar>::predict(const MatrixType &X) const {
+MatrixT<Scalar> SequentialModelT<Scalar>::predict(const MatrixType& X) const {
   if (specs_.empty() || weights_.empty()) {
     throw std::runtime_error("Modelo no inicializado o sin capas.");
   }
   if (X.cols() != static_cast<Eigen::Index>(specs_.front().in_dim)) {
-    throw std::invalid_argument(
-        "Número de columnas de X incompatible con la capa de entrada.");
+    throw std::invalid_argument("Número de columnas de X incompatible con la capa de entrada.");
   }
   if (X.rows() == 0) {
     return MatrixType(0, static_cast<Eigen::Index>(specs_.back().out_dim));

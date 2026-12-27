@@ -29,7 +29,7 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
@@ -41,11 +41,11 @@ bool approx(double a, double b, double tol = 1e-12) {
 }
 
 template <typename Exc, typename Fn>
-void check_throws(Fn &&fn, const char *msg) {
+void check_throws(Fn&& fn, const char* msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const Exc &) {
+  } catch (const Exc&) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -183,26 +183,21 @@ void test_adam_and_adamw() {
   const double g_coupled = g0 + wd * w0; // 1.1
   const double m1_a = (1.0 - b1) * g_coupled;
   const double v1_a = (1.0 - b2) * g_coupled * g_coupled;
-  const double expected_adam =
-      w0 - lr * ((m1_a / (1.0 - b1)) / (std::sqrt(v1_a / (1.0 - b2)) + eps));
-  check(approx(w_adam.item(), expected_adam),
-        "Adam (weight decay acoplado) paso 1 incorrecto");
+  const double expected_adam = w0 - lr * ((m1_a / (1.0 - b1)) / (std::sqrt(v1_a / (1.0 - b2)) + eps));
+  check(approx(w_adam.item(), expected_adam), "Adam (weight decay acoplado) paso 1 incorrecto");
 
   // AdamW desacoplado
   Tensord w_adamw = Tensord::full(1, 1, w0, true);
   AdamWd opt_adamw({w_adamw}, lr, b1, b2, eps, wd);
-  check(opt_adamw.decoupled_weight_decay(),
-        "AdamW debe activar decoupled_weight_decay=true");
+  check(opt_adamw.decoupled_weight_decay(), "AdamW debe activar decoupled_weight_decay=true");
   w_adamw.accumulate_grad(Matrixd::Constant(1, 1, g0));
   opt_adamw.step();
 
   const double m1_w = (1.0 - b1) * g0;
   const double v1_w = (1.0 - b2) * g0 * g0;
   const double expected_adamw =
-      w0 * (1.0 - lr * wd) -
-      lr * ((m1_w / (1.0 - b1)) / (std::sqrt(v1_w / (1.0 - b2)) + eps));
-  check(approx(w_adamw.item(), expected_adamw),
-        "AdamW (weight decay desacoplado) paso 1 incorrecto");
+      w0 * (1.0 - lr * wd) - lr * ((m1_w / (1.0 - b1)) / (std::sqrt(v1_w / (1.0 - b2)) + eps));
+  check(approx(w_adamw.item(), expected_adamw), "AdamW (weight decay desacoplado) paso 1 incorrecto");
 
   // Con gradiente cero: AdamW sigue decayendo pesos, Adam sin wd previo no
   Tensord w_zero_g = Tensord::full(1, 1, 2.0, true);
@@ -227,23 +222,17 @@ void test_gradient_clipping() {
 
     std::vector<Tensord> params = {a, b};
     const double norm_before = clip_grad_norm(params, 2.5, 1e-12);
-    check(approx(norm_before, 5.0, 1e-11),
-          "clip_grad_norm debe devolver la norma previa exacta (5.0)");
+    check(approx(norm_before, 5.0, 1e-11), "clip_grad_norm debe devolver la norma previa exacta (5.0)");
 
-    const double norm_after =
-        std::sqrt(a.const_grad().squaredNorm() + b.const_grad().squaredNorm());
-    check(approx(norm_after, 2.5, 1e-9),
-          "Norma tras clip_grad_norm debe ser max_norm (2.5)");
-    check(
-        approx(a.const_grad()(0, 0), 1.5, 1e-9) &&
-            approx(b.const_grad()(0, 1), 2.0, 1e-9),
-        "clip_grad_norm debe escalar proporcionalmente preservando dirección");
+    const double norm_after = std::sqrt(a.const_grad().squaredNorm() + b.const_grad().squaredNorm());
+    check(approx(norm_after, 2.5, 1e-9), "Norma tras clip_grad_norm debe ser max_norm (2.5)");
+    check(approx(a.const_grad()(0, 0), 1.5, 1e-9) && approx(b.const_grad()(0, 1), 2.0, 1e-9),
+          "clip_grad_norm debe escalar proporcionalmente preservando dirección");
 
     // Si norma <= max_norm no debe modificar nada
     const double norm_noop = clip_grad_norm(params, 10.0);
     check(approx(norm_noop, 2.5, 1e-9), "Norma en no-op incorrecta");
-    check(approx(a.const_grad()(0, 0), 1.5, 1e-9),
-          "clip_grad_norm no debe alterar gradientes bajo el umbral");
+    check(approx(a.const_grad()(0, 0), 1.5, 1e-9), "clip_grad_norm no debe alterar gradientes bajo el umbral");
   }
 
   // 2) clip_grad_value y sobrecarga sobre Optimizer
@@ -255,9 +244,7 @@ void test_gradient_clipping() {
 
     SGDd opt({a}, 0.01);
     clip_grad_value(opt, 1.0);
-    check(approx(a.const_grad()(0, 0), -1.0) &&
-              approx(a.const_grad()(0, 1), 0.5) &&
-              approx(a.const_grad()(0, 2), 1.0),
+    check(approx(a.const_grad()(0, 0), -1.0) && approx(a.const_grad()(0, 1), 0.5) && approx(a.const_grad()(0, 2), 1.0),
           "clip_grad_value debe saturar en [-clip_value, clip_value]");
   }
 
@@ -269,16 +256,13 @@ void test_gradient_clipping() {
     big.accumulate_grad(g);
     std::vector<Tensorf> params = {big};
     const float norm_before = clip_grad_norm(params, 1.0);
-    check(std::isfinite(norm_before),
-          "clip_grad_norm en float32 no debe desbordar con gradientes grandes");
-    check(big.const_grad().allFinite(),
-          "Gradientes recortados en float32 deben quedar finitos");
+    check(std::isfinite(norm_before), "clip_grad_norm en float32 no debe desbordar con gradientes grandes");
+    check(big.const_grad().allFinite(), "Gradientes recortados en float32 deben quedar finitos");
 
     myelin::optim::SGDf opt_f(params, 0.01f);
     clip_grad_value(opt_f, 0.5);
-    check(
-        big.const_grad().cwiseAbs().maxCoeff() <= 0.5f + 1e-6f,
-        "clip_grad_value con literal double debe deducir float correctamente");
+    check(big.const_grad().cwiseAbs().maxCoeff() <= 0.5f + 1e-6f,
+          "clip_grad_value con literal double debe deducir float correctamente");
   }
 }
 
@@ -335,11 +319,9 @@ void test_frozen_and_autograd_xor_convergence() {
         "XOR con autograd + AdamW + clipping debe converger (loss < 0.05)");
 
   myelin::NoGradGuard ng;
-  Tensorf preds = add_row_bias(
-      matmul(myelin::tanh(add_row_bias(matmul(X, W1), b1)), W2), b2);
+  Tensorf preds = add_row_bias(matmul(myelin::tanh(add_row_bias(matmul(X, W1), b1)), W2), b2);
   for (Eigen::Index i = 0; i < 4; ++i) {
-    check((preds(i, 0) > 0.0f) == (mY(i, 0) > 0.5f),
-          "Clasificación XOR con AdamW incorrecta");
+    check((preds(i, 0) > 0.0f) == (mY(i, 0) > 0.5f), "Clasificación XOR con AdamW incorrecta");
   }
 }
 
@@ -347,14 +329,12 @@ void test_validations() {
   Tensord w = Tensord::ones(2, 2, true);
 
   // Duplicados
-  check_throws<std::invalid_argument>(
-      [&]() { SGDd opt({w, w}, 0.01); },
-      "Parámetros duplicados deben lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { SGDd opt({w, w}, 0.01); },
+                                      "Parámetros duplicados deben lanzar invalid_argument");
 
   // LR inválido en constructor y setter
-  check_throws<std::invalid_argument>(
-      [&]() { SGDd opt({w}, -0.01); },
-      "learning_rate negativo debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { SGDd opt({w}, -0.01); },
+                                      "learning_rate negativo debe lanzar invalid_argument");
   check_throws<std::invalid_argument>(
       [&]() {
         SGDd opt({w}, 0.01);
@@ -363,37 +343,29 @@ void test_validations() {
       "set_learning_rate(NaN) debe lanzar invalid_argument");
 
   // Nesterov inválido
-  check_throws<std::invalid_argument>(
-      [&]() { SGDd opt({w}, 0.01, 0.0, 0.0, true); },
-      "Nesterov con momentum == 0 debe lanzar invalid_argument");
-  check_throws<std::invalid_argument>(
-      [&]() { SGDd opt({w}, 0.01, 0.9, 0.0, true, 0.1); },
-      "Nesterov con dampening != 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { SGDd opt({w}, 0.01, 0.0, 0.0, true); },
+                                      "Nesterov con momentum == 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { SGDd opt({w}, 0.01, 0.9, 0.0, true, 0.1); },
+                                      "Nesterov con dampening != 0 debe lanzar invalid_argument");
 
   // RMSprop inválido
-  check_throws<std::invalid_argument>(
-      [&]() { RMSpropd opt({w}, 0.01, 1.5); },
-      "RMSprop alpha > 1 debe lanzar invalid_argument");
-  check_throws<std::invalid_argument>(
-      [&]() { RMSpropd opt({w}, 0.01, 0.99, 0.0); },
-      "RMSprop eps == 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { RMSpropd opt({w}, 0.01, 1.5); },
+                                      "RMSprop alpha > 1 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { RMSpropd opt({w}, 0.01, 0.99, 0.0); },
+                                      "RMSprop eps == 0 debe lanzar invalid_argument");
 
   // Adam / AdamW inválido
-  check_throws<std::invalid_argument>(
-      [&]() { Adamd opt({w}, 0.001, 1.0, 0.999); },
-      "Adam beta1 == 1 debe lanzar invalid_argument");
-  check_throws<std::invalid_argument>(
-      [&]() { AdamWd opt({w}, 0.001, 0.9, 0.999, 1e-8, -0.01); },
-      "AdamW weight_decay < 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { Adamd opt({w}, 0.001, 1.0, 0.999); },
+                                      "Adam beta1 == 1 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { AdamWd opt({w}, 0.001, 0.9, 0.999, 1e-8, -0.01); },
+                                      "AdamW weight_decay < 0 debe lanzar invalid_argument");
 
   // Clipping inválido
   std::vector<Tensord> params = {w};
-  check_throws<std::invalid_argument>(
-      [&]() { (void)clip_grad_norm(params, -1.0); },
-      "clip_grad_norm con max_norm < 0 debe lanzar invalid_argument");
-  check_throws<std::invalid_argument>(
-      [&]() { clip_grad_value(params, -0.5); },
-      "clip_grad_value con clip_value < 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { (void)clip_grad_norm(params, -1.0); },
+                                      "clip_grad_norm con max_norm < 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { clip_grad_value(params, -0.5); },
+                                      "clip_grad_value con clip_value < 0 debe lanzar invalid_argument");
 }
 
 } // namespace

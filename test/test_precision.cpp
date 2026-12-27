@@ -19,7 +19,7 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
@@ -32,8 +32,7 @@ void test_types_and_traits() {
   static_assert(Matrixf::IsRowMajor == 1);
   static_assert(Matrixd::IsRowMajor == 1);
 
-  check(ScalarTraits<double>::bce_eps <
-            static_cast<double>(ScalarTraits<float>::bce_eps),
+  check(ScalarTraits<double>::bce_eps < static_cast<double>(ScalarTraits<float>::bce_eps),
         "bce_eps en double debe ser menor que en float");
 }
 
@@ -64,10 +63,8 @@ void test_linear_precision_float_vs_double() {
   model_f.fit(Xf, yf, cfg_f);
 
   const Matrixf preds_f = model_f.predict(Xf);
-  const float mse_f =
-      (preds_f - yf).squaredNorm() / static_cast<float>(yf.size());
-  check(std::isfinite(mse_f) && mse_f < 1e-10f,
-        "float32 debe converger en regresión lineal (MSE < 1e-10)");
+  const float mse_f = (preds_f - yf).squaredNorm() / static_cast<float>(yf.size());
+  check(std::isfinite(mse_f) && mse_f < 1e-10f, "float32 debe converger en regresión lineal (MSE < 1e-10)");
 
   SequentialModeld model_d;
   model_d.add_layer(2, 1, Activation::Linear);
@@ -82,12 +79,9 @@ void test_linear_precision_float_vs_double() {
   model_d.fit(Xd, yd, cfg_d);
 
   const Matrixd preds_d = model_d.predict(Xd);
-  const double mse_d =
-      (preds_d - yd).squaredNorm() / static_cast<double>(yd.size());
-  check(std::isfinite(mse_d) && mse_d < 1e-20,
-        "float64 debe superar el suelo de float32 (MSE < 1e-20)");
-  check(mse_d < static_cast<double>(mse_f) || mse_d < 1e-20,
-        "MSE en double debe reflejar precisión doble real");
+  const double mse_d = (preds_d - yd).squaredNorm() / static_cast<double>(yd.size());
+  check(std::isfinite(mse_d) && mse_d < 1e-20, "float64 debe superar el suelo de float32 (MSE < 1e-20)");
+  check(mse_d < static_cast<double>(mse_f) || mse_d < 1e-20, "MSE en double debe reflejar precisión doble real");
 }
 
 void test_double_xor_and_reproducibility() {
@@ -121,10 +115,8 @@ void test_double_xor_and_reproducibility() {
 
   for (Eigen::Index i = 0; i < 4; ++i) {
     check(std::isfinite(p1(i, 0)), "predicción double finita en XOR");
-    check((p1(i, 0) > 0.5) == (y(i, 0) > 0.5),
-          "clasificación XOR en double correcta");
-    check(p1(i, 0) == p2(i, 0),
-          "misma semilla en double debe dar resultados idénticos");
+    check((p1(i, 0) > 0.5) == (y(i, 0) > 0.5), "clasificación XOR en double correcta");
+    check(p1(i, 0) == p2(i, 0), "misma semilla en double debe dar resultados idénticos");
   }
 }
 

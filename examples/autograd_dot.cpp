@@ -6,7 +6,7 @@
 
 namespace {
 
-void print_usage(const char *prog) {
+void print_usage(const char* prog) {
   std::cerr << "Uso: " << prog << " [--mlp | --diamond] [archivo_salida.dot]\n"
             << "  Sin archivo de salida escribe el grafo DOT en stdout.\n"
             << "  Ejemplo con Graphviz:\n"
@@ -45,7 +45,7 @@ myelin::Tensord build_diamond_graph() {
 
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
   bool diamond = false;
   std::string output_path;
 
@@ -82,10 +82,9 @@ int main(int argc, char **argv) {
       myelin::write_dot_file(root, output_path, graph_name);
       std::cout << "Grafo exportado en: " << output_path << '\n'
                 << "Renderizar con Graphviz:\n"
-                << "  dot -Tsvg " << output_path << " -o " << output_path
-                << ".svg\n";
+                << "  dot -Tsvg " << output_path << " -o " << output_path << ".svg\n";
     }
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     std::cerr << "Error: " << e.what() << '\n';
     return 1;
   }

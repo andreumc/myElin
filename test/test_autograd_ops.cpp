@@ -20,7 +20,7 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
@@ -28,11 +28,11 @@ void check(bool cond, const char *msg) {
 }
 
 template <typename Exc, typename Fn>
-void check_throws(Fn &&fn, const char *msg) {
+void check_throws(Fn&& fn, const char* msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const Exc &) {
+  } catch (const Exc&) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -64,18 +64,13 @@ void test_basic_ops_gradcheck() {
     };
 
     Tensord loss = forward();
-    check(!loss.is_leaf() && loss.op_name() == "Mean" &&
-              loss.num_parents() == 1,
+    check(!loss.is_leaf() && loss.op_name() == "Mean" && loss.num_parents() == 1,
           "Metadatos de autograd incorrectos en Mean");
     loss.backward();
 
-    check(check_gradient(a.matrix(), a.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(a.matrix(), a.const_grad(), [&]() { return forward().item(); }).passed,
           "gradcheck falló en a (elementwise)");
-    check(check_gradient(b.matrix(), b.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(b.matrix(), b.const_grad(), [&]() { return forward().item(); }).passed,
           "gradcheck falló en b (elementwise)");
   }
 
@@ -95,17 +90,11 @@ void test_basic_ops_gradcheck() {
     Tensord loss = forward();
     loss.backward();
 
-    check(check_gradient(a.matrix(), a.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(a.matrix(), a.const_grad(), [&]() { return forward().item(); }).passed,
           "gradcheck falló en a (matmul/bias/transpose)");
-    check(check_gradient(c.matrix(), c.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(c.matrix(), c.const_grad(), [&]() { return forward().item(); }).passed,
           "gradcheck falló en c (matmul/bias/transpose)");
-    check(check_gradient(bias.matrix(), bias.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(bias.matrix(), bias.const_grad(), [&]() { return forward().item(); }).passed,
           "gradcheck falló en bias (add_row_bias)");
   }
 }
@@ -128,8 +117,7 @@ void test_diamond_graph_and_accumulation() {
   Tensord out = forward();
   out.backward();
 
-  const auto res = check_gradient(x.matrix(), x.const_grad(),
-                                  [&]() { return forward().item(); });
+  const auto res = check_gradient(x.matrix(), x.const_grad(), [&]() { return forward().item(); });
   check(res.passed, "Grafo en diamante con nodo reutilizado falló gradcheck");
 
   // Segunda llamada a backward sin zero_grad debe acumular (+=)
@@ -149,8 +137,7 @@ void test_diamond_graph_and_accumulation() {
   Tensord z2 = sum(3.0 * y);
   z1.backward();
   z2.backward();
-  check((x.const_grad() - Matrixd::Constant(2, 2, 8.0)).cwiseAbs().maxCoeff() <
-            1e-12,
+  check((x.const_grad() - Matrixd::Constant(2, 2, 8.0)).cwiseAbs().maxCoeff() < 1e-12,
         "backward() sobre subgrafo compartido no debe duplicar gradientes "
         "intermedios");
 }
@@ -193,25 +180,15 @@ void test_two_layer_affine_chain() {
   loss.backward();
 
   check(!Y.has_grad(), "Target con requires_grad=false no debe recibir grad");
-  check(check_gradient(X.matrix(), X.const_grad(),
-                       [&]() { return forward().item(); })
-            .passed,
+  check(check_gradient(X.matrix(), X.const_grad(), [&]() { return forward().item(); }).passed,
         "Cadena 2 capas: gradcheck X");
-  check(check_gradient(W1.matrix(), W1.const_grad(),
-                       [&]() { return forward().item(); })
-            .passed,
+  check(check_gradient(W1.matrix(), W1.const_grad(), [&]() { return forward().item(); }).passed,
         "Cadena 2 capas: gradcheck W1");
-  check(check_gradient(b1.matrix(), b1.const_grad(),
-                       [&]() { return forward().item(); })
-            .passed,
+  check(check_gradient(b1.matrix(), b1.const_grad(), [&]() { return forward().item(); }).passed,
         "Cadena 2 capas: gradcheck b1");
-  check(check_gradient(W2.matrix(), W2.const_grad(),
-                       [&]() { return forward().item(); })
-            .passed,
+  check(check_gradient(W2.matrix(), W2.const_grad(), [&]() { return forward().item(); }).passed,
         "Cadena 2 capas: gradcheck W2");
-  check(check_gradient(b2.matrix(), b2.const_grad(),
-                       [&]() { return forward().item(); })
-            .passed,
+  check(check_gradient(b2.matrix(), b2.const_grad(), [&]() { return forward().item(); }).passed,
         "Cadena 2 capas: gradcheck b2");
 }
 
@@ -225,37 +202,30 @@ void test_float_vjp_detach_and_errors() {
   Tensorf a = Tensorf::from_matrix(ma, true);
   Tensorf y = 3.0f * a;
   y.backward(mg);
-  check((a.const_grad() - 3.0f * mg).cwiseAbs().maxCoeff() < 1e-6f,
-        "backward(grad_output) en float32 incorrecto");
+  check((a.const_grad() - 3.0f * mg).cwiseAbs().maxCoeff() < 1e-6f, "backward(grad_output) en float32 incorrecto");
 
   // detach() corta el flujo de gradiente
   Tensord x = Tensord::full(2, 2, 2.0, true);
   Tensord detached = x.detach();
-  check(!detached.requires_grad() && detached.is_leaf(),
-        "detach() debe devolver hoja sin requires_grad");
+  check(!detached.requires_grad() && detached.is_leaf(), "detach() debe devolver hoja sin requires_grad");
   Tensord z = sum(x * detached); // d/dx (x * const(2)) = 2, no 4
   z.backward();
-  check(
-      (x.const_grad() - Matrixd::Constant(2, 2, 2.0)).cwiseAbs().maxCoeff() <
-          1e-12,
-      "detach() debe impedir que el gradiente fluya por la rama desconectada");
+  check((x.const_grad() - Matrixd::Constant(2, 2, 2.0)).cwiseAbs().maxCoeff() < 1e-12,
+        "detach() debe impedir que el gradiente fluya por la rama desconectada");
 
   // Operaciones sin requires_grad no construyen grafo
   Tensord c1 = Tensord::ones(2, 2, false);
   Tensord c2 = Tensord::ones(2, 2, false);
   Tensord c3 = c1 + c2;
-  check(!c3.requires_grad() && c3.is_leaf(),
-        "Operación con entradas sin gradiente no debe construir grafo");
-  check_throws<std::logic_error>(
-      [&]() { sum(c3).backward(); },
-      "backward() sobre tensor sin requires_grad debe lanzar logic_error");
+  check(!c3.requires_grad() && c3.is_leaf(), "Operación con entradas sin gradiente no debe construir grafo");
+  check_throws<std::logic_error>([&]() { sum(c3).backward(); },
+                                 "backward() sobre tensor sin requires_grad debe lanzar logic_error");
 
   // Tensores vacíos (0 filas o 0 cols) seguros en forward y backward
   Tensord empty_a = Tensord::zeros(0, 3, true);
   Tensord empty_b = Tensord::zeros(3, 2, true);
   Tensord empty_mm = matmul(empty_a, empty_b);
-  check(empty_mm.rows() == 0 && empty_mm.cols() == 2,
-        "matmul con tensor vacío debe preservar forma (0, 2)");
+  check(empty_mm.rows() == 0 && empty_mm.cols() == 2, "matmul con tensor vacío debe preservar forma (0, 2)");
   Tensord empty_s = sum(empty_mm);
   check(empty_s.item() == 0.0, "sum sobre tensor vacío debe devolver 0");
   empty_s.backward();
@@ -264,25 +234,20 @@ void test_float_vjp_detach_and_errors() {
         "vacío");
 
   // Validaciones de errores
-  check_throws<std::logic_error>(
-      [&]() { (x + x).backward(); },
-      "backward() sin grad_output sobre tensor 2x2 debe lanzar logic_error");
+  check_throws<std::logic_error>([&]() { (x + x).backward(); },
+                                 "backward() sin grad_output sobre tensor 2x2 debe lanzar logic_error");
 
-  check_throws<std::invalid_argument>(
-      [&]() { (void)(Tensord::ones(2, 3) + Tensord::ones(3, 2)); },
-      "add con formas distintas debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { (void)(Tensord::ones(2, 3) + Tensord::ones(3, 2)); },
+                                      "add con formas distintas debe lanzar invalid_argument");
 
-  check_throws<std::invalid_argument>(
-      [&]() { (void)matmul(Tensord::ones(2, 3), Tensord::ones(2, 4)); },
-      "matmul con dimensiones internas distintas debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { (void)matmul(Tensord::ones(2, 3), Tensord::ones(2, 4)); },
+                                      "matmul con dimensiones internas distintas debe lanzar invalid_argument");
 
-  check_throws<std::invalid_argument>(
-      [&]() { (void)add_row_bias(Tensord::ones(2, 3), Tensord::ones(2, 3)); },
-      "add_row_bias con bias de 2 filas debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { (void)add_row_bias(Tensord::ones(2, 3), Tensord::ones(2, 3)); },
+                                      "add_row_bias con bias de 2 filas debe lanzar invalid_argument");
 
-  check_throws<std::invalid_argument>(
-      [&]() { (void)mean(Tensord::zeros(0, 3)); },
-      "mean sobre tensor vacío debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([&]() { (void)mean(Tensord::zeros(0, 3)); },
+                                      "mean sobre tensor vacío debe lanzar invalid_argument");
 }
 
 } // namespace

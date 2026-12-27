@@ -68,7 +68,13 @@ add_library(myelin_nn STATIC
     src/nn/sequential.cpp
 )
 add_library(myelin::nn ALIAS myelin_nn)
-target_link_libraries(myelin_nn PUBLIC myelin::core myelin::autograd)
+target_link_libraries(myelin_nn PUBLIC
+    myelin::core
+    myelin::autograd
+    myelin::optim
+    myelin::data
+    myelin::metrics
+)
 target_compile_options(myelin_nn PRIVATE ${MYELIN_WARNINGS})
 if(NOT _myelin_use_openmp)
   target_compile_options(myelin_nn PRIVATE -Wno-unknown-pragmas)
@@ -157,6 +163,11 @@ if(MYELIN_BUILD_TESTS)
   target_link_libraries(test_data_metrics PRIVATE myelin::myelin)
   target_compile_options(test_data_metrics PRIVATE ${MYELIN_WARNINGS})
   add_test(NAME test_data_metrics COMMAND test_data_metrics)
+
+  add_executable(test_trainer test/test_trainer.cpp)
+  target_link_libraries(test_trainer PRIVATE myelin::myelin)
+  target_compile_options(test_trainer PRIVATE ${MYELIN_WARNINGS})
+  add_test(NAME test_trainer COMMAND test_trainer)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)
@@ -173,6 +184,7 @@ if(MYELIN_BUILD_PROGRESSION)
       "prog_04_optim_schedulers;progression/04_optim_schedulers.cpp"
       "prog_05_nn_modules;progression/05_nn_modules.cpp"
       "prog_06_norm_and_dataloader;progression/06_norm_and_dataloader.cpp"
+      "prog_07_trainer_pipeline;progression/07_trainer_pipeline.cpp"
   )
     list(GET prog_spec 0 prog_target)
     list(GET prog_spec 1 prog_src)

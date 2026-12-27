@@ -21,7 +21,7 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
@@ -33,11 +33,11 @@ bool approx(double a, double b, double tol = 1e-10) {
 }
 
 template <typename Exc, typename Fn>
-void check_throws(Fn &&fn, const char *msg) {
+void check_throws(Fn&& fn, const char* msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const Exc &) {
+  } catch (const Exc&) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -51,24 +51,19 @@ void test_linear_layer() {
   // 1) Inicialización y dimensiones con y sin bias
   {
     nn::Lineard lin(3, 4, true, nn::InitScheme::HeNormal);
-    check(lin.in_features() == 3 && lin.out_features() == 4,
-          "Dimensiones de Linear incorrectas");
+    check(lin.in_features() == 3 && lin.out_features() == 4, "Dimensiones de Linear incorrectas");
     check(lin.has_bias(), "Linear debe tener bias por defecto");
-    check(lin.parameters().size() == 2,
-          "Linear con bias debe exponer 2 tensores");
+    check(lin.parameters().size() == 2, "Linear con bias debe exponer 2 tensores");
     check(lin.num_parameters() == 16, "num_parameters debe ser 3*4 + 4 = 16");
     check(lin.weight().const_view().allFinite(), "Pesos deben ser finitos");
     check(lin.bias().const_view().isZero(), "Bias debe inicializarse a 0");
 
     nn::Lineard no_bias(3, 4, false, nn::InitScheme::Zeros);
     check(!no_bias.has_bias(), "Linear sin bias debe reportar has_bias=false");
-    check(no_bias.parameters().size() == 1,
-          "Linear sin bias debe exponer 1 tensor");
-    check(no_bias.weight().const_view().isZero(),
-          "InitScheme::Zeros debe inicializar a 0");
-    check_throws<std::logic_error>(
-        [&]() { (void)no_bias.bias(); },
-        "Acceder a bias() en Linear sin bias debe lanzar logic_error");
+    check(no_bias.parameters().size() == 1, "Linear sin bias debe exponer 1 tensor");
+    check(no_bias.weight().const_view().isZero(), "InitScheme::Zeros debe inicializar a 0");
+    check_throws<std::logic_error>([&]() { (void)no_bias.bias(); },
+                                   "Acceder a bias() en Linear sin bias debe lanzar logic_error");
   }
 
   // 2) Gradcheck en double de X, W y b
@@ -89,22 +84,14 @@ void test_linear_layer() {
     Tensord out = forward();
     out.backward();
 
-    check(check_gradient(X.matrix(), X.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
-          "Linear gradcheck X");
-    check(check_gradient(lin.weight().matrix(), lin.weight().const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(X.matrix(), X.const_grad(), [&]() { return forward().item(); }).passed, "Linear gradcheck X");
+    check(check_gradient(lin.weight().matrix(), lin.weight().const_grad(), [&]() { return forward().item(); }).passed,
           "Linear gradcheck W");
-    check(check_gradient(lin.bias().matrix(), lin.bias().const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(lin.bias().matrix(), lin.bias().const_grad(), [&]() { return forward().item(); }).passed,
           "Linear gradcheck b");
 
     lin.zero_grad();
-    check(lin.weight().const_grad().isZero() &&
-              lin.bias().const_grad().isZero(),
+    check(lin.weight().const_grad().isZero() && lin.bias().const_grad().isZero(),
           "Linear::zero_grad debe limpiar W y b");
   }
 
@@ -113,14 +100,12 @@ void test_linear_layer() {
     nn::Lineard lin(3, 2, true, nn::InitScheme::HeUniform);
     Tensord empty_x = Tensord::zeros(0, 3, true);
     Tensord empty_y = lin(empty_x);
-    check(empty_y.rows() == 0 && empty_y.cols() == 2,
-          "Linear con batch vacío debe preservar cols=out_features");
+    check(empty_y.rows() == 0 && empty_y.cols() == 2, "Linear con batch vacío debe preservar cols=out_features");
   }
 
   // 4) Validaciones de dimensiones
-  check_throws<std::invalid_argument>(
-      []() { nn::Lineard bad(0, 4); },
-      "Linear con in_features <= 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([]() { nn::Lineard bad(0, 4); },
+                                      "Linear con in_features <= 0 debe lanzar invalid_argument");
   check_throws<std::invalid_argument>(
       []() {
         nn::Lineard lin(3, 2);
@@ -141,21 +126,17 @@ void test_activation_modules() {
   nn::Tanhd m_tanh;
   nn::Softmaxd m_sm;
 
-  check(m_relu(z).const_view().isApprox(myelin::relu(z).const_view()),
-        "nn::ReLU debe coincidir con myelin::relu");
-  check(m_lrelu(z).const_view().isApprox(
-            myelin::leaky_relu(z, 0.15).const_view()),
+  check(m_relu(z).const_view().isApprox(myelin::relu(z).const_view()), "nn::ReLU debe coincidir con myelin::relu");
+  check(m_lrelu(z).const_view().isApprox(myelin::leaky_relu(z, 0.15).const_view()),
         "nn::LeakyReLU debe coincidir con myelin::leaky_relu");
   check(m_sig(z).const_view().isApprox(myelin::sigmoid(z).const_view()),
         "nn::Sigmoid debe coincidir con myelin::sigmoid");
-  check(m_tanh(z).const_view().isApprox(myelin::tanh(z).const_view()),
-        "nn::Tanh debe coincidir con myelin::tanh");
+  check(m_tanh(z).const_view().isApprox(myelin::tanh(z).const_view()), "nn::Tanh debe coincidir con myelin::tanh");
   check(m_sm(z).const_view().isApprox(myelin::softmax(z).const_view()),
         "nn::Softmax debe coincidir con myelin::softmax");
 
-  check_throws<std::invalid_argument>(
-      []() { nn::LeakyReLUd bad(-0.1); },
-      "nn::LeakyReLU con alpha < 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([]() { nn::LeakyReLUd bad(-0.1); },
+                                      "nn::LeakyReLU con alpha < 0 debe lanzar invalid_argument");
 }
 
 void test_dropout_module() {
@@ -183,58 +164,47 @@ void test_dropout_module() {
       }
     }
 
-    const double drop_rate =
-        static_cast<double>(zeros) / static_cast<double>(yv.size());
+    const double drop_rate = static_cast<double>(zeros) / static_cast<double>(yv.size());
     const double mean_val = yv.mean();
 
     check(valid_values, "Dropout debe emitir solo 0 o 1/(1-p)");
-    check(std::abs(drop_rate - 0.4) < 0.03,
-          "Tasa de ceros en Dropout debe acercarse a p=0.4");
-    check(std::abs(mean_val - 1.0) < 0.05,
-          "Inverted Dropout debe preservar el valor esperado (~1.0)");
+    check(std::abs(drop_rate - 0.4) < 0.03, "Tasa de ceros en Dropout debe acercarse a p=0.4");
+    check(std::abs(mean_val - 1.0) < 0.05, "Inverted Dropout debe preservar el valor esperado (~1.0)");
 
     // Backward debe enmascarar exactamente las mismas entradas
     sum(y).backward();
-    check(x.const_grad().isApprox(yv, 1e-12),
-          "Gradiente de Dropout debe coincidir con la máscara escalada");
+    check(x.const_grad().isApprox(yv, 1e-12), "Gradiente de Dropout debe coincidir con la máscara escalada");
 
     // En eval() debe comportarse como identidad exacta
     drop.eval();
     x.zero_grad();
     Tensord y_eval = drop(x);
-    check(y_eval.const_view().isApprox(x.const_view()),
-          "Dropout en eval() debe ser identidad exacta");
+    check(y_eval.const_view().isApprox(x.const_view()), "Dropout en eval() debe ser identidad exacta");
     sum(y_eval).backward();
-    check(x.const_grad().isApprox(Matrixd::Ones(200, 50)),
-          "Gradiente de Dropout en eval() debe ser 1");
+    check(x.const_grad().isApprox(Matrixd::Ones(200, 50)), "Gradiente de Dropout en eval() debe ser 1");
   }
 
   // 2) Reproducibilidad con manual_seed y p == 0
   {
     nn::Dropoutd d0(0.0);
     Tensord x = Tensord::full(4, 4, 2.5, true);
-    check(d0(x).const_view().isApprox(x.const_view()),
-          "Dropout(0.0) debe ser identidad incluso en train()");
+    check(d0(x).const_view().isApprox(x.const_view()), "Dropout(0.0) debe ser identidad incluso en train()");
 
     nn::Dropoutd d(0.5);
     nn::manual_seed(999ULL);
     Tensord a = d(x);
     nn::manual_seed(999ULL);
     Tensord b = d(x);
-    check(a.const_view().isApprox(b.const_view()),
-          "Dropout debe ser determinista bajo manual_seed");
+    check(a.const_view().isApprox(b.const_view()), "Dropout debe ser determinista bajo manual_seed");
   }
 
   // 3) Validaciones de p
-  check_throws<std::invalid_argument>(
-      []() { nn::Dropoutd bad(-0.1); },
-      "Dropout con p < 0 debe lanzar invalid_argument");
-  check_throws<std::invalid_argument>(
-      []() { nn::Dropoutd bad(1.0); },
-      "Dropout con p == 1 debe lanzar invalid_argument");
-  check_throws<std::invalid_argument>(
-      []() { nn::Dropoutd bad(std::numeric_limits<double>::quiet_NaN()); },
-      "Dropout con p NaN debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([]() { nn::Dropoutd bad(-0.1); },
+                                      "Dropout con p < 0 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([]() { nn::Dropoutd bad(1.0); },
+                                      "Dropout con p == 1 debe lanzar invalid_argument");
+  check_throws<std::invalid_argument>([]() { nn::Dropoutd bad(std::numeric_limits<double>::quiet_NaN()); },
+                                      "Dropout con p NaN debe lanzar invalid_argument");
 }
 
 void test_sequential_and_training() {
@@ -248,14 +218,11 @@ void test_sequential_and_training() {
         .emplace<nn::LinearT<double>>(5, 2, true, nn::InitScheme::XavierNormal);
 
     check(model.size() == 4, "Sequential debe contener 4 capas");
-    check(model.num_parameters() == (3 * 5 + 5) + (5 * 2 + 2),
-          "num_parameters total del MLP incorrecto");
-    check(model.summary().find("Linear(3 -> 5") != std::string::npos,
-          "summary() debe listar las capas");
+    check(model.num_parameters() == (3 * 5 + 5) + (5 * 2 + 2), "num_parameters total del MLP incorrecto");
+    check(model.summary().find("Linear(3 -> 5") != std::string::npos, "summary() debe listar las capas");
 
     model.eval();
-    check(!model.is_training() && !model[2]->is_training(),
-          "Sequential::eval() debe propagarse al Dropout interno");
+    check(!model.is_training() && !model[2]->is_training(), "Sequential::eval() debe propagarse al Dropout interno");
 
     Matrixd mX(2, 3);
     mX << 0.5, -0.3, 0.7, -0.6, 0.8, -0.2;
@@ -269,14 +236,10 @@ void test_sequential_and_training() {
     Tensord loss = forward();
     loss.backward();
 
-    check(check_gradient(X.matrix(), X.const_grad(),
-                         [&]() { return forward().item(); })
-              .passed,
+    check(check_gradient(X.matrix(), X.const_grad(), [&]() { return forward().item(); }).passed,
           "Sequential MLP gradcheck X");
-    for (auto &p : model.parameters()) {
-      check(check_gradient(p.matrix(), p.const_grad(),
-                           [&]() { return forward().item(); })
-                .passed,
+    for (auto& p : model.parameters()) {
+      check(check_gradient(p.matrix(), p.const_grad(), [&]() { return forward().item(); }).passed,
             "Sequential MLP gradcheck parámetro");
     }
   }
@@ -286,11 +249,9 @@ void test_sequential_and_training() {
     auto shared = std::make_shared<nn::Lineard>(2, 2);
     nn::Sequentiald seq;
     seq.add(shared).add(shared);
-    check(seq.parameters().size() == 2,
-          "Sequential debe deduplicar parámetros de capas compartidas");
+    check(seq.parameters().size() == 2, "Sequential debe deduplicar parámetros de capas compartidas");
     optim::SGDd opt(seq.parameters(), 0.01);
-    check(opt.parameters().size() == 2,
-          "Optimizer debe aceptar parámetros deduplicados de Sequential");
+    check(opt.parameters().size() == 2, "Optimizer debe aceptar parámetros deduplicados de Sequential");
   }
 
   // 3) Entrenamiento completo de XOR con Sequential + AdamW + CosineAnnealingLR
@@ -329,8 +290,7 @@ void test_sequential_and_training() {
     myelin::NoGradGuard ng;
     Tensorf preds = model(X);
     for (Eigen::Index i = 0; i < 4; ++i) {
-      check((preds(i, 0) > 0.0f) == (mY(i, 0) > 0.5f),
-            "Predicción XOR con nn::Sequential incorrecta");
+      check((preds(i, 0) > 0.0f) == (mY(i, 0) > 0.5f), "Predicción XOR con nn::Sequential incorrecta");
     }
   }
 

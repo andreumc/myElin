@@ -13,7 +13,8 @@
 namespace myelin::nn {
 
 // Inverted Dropout: escala por 1 / (1 - p) en train(), identidad en eval()
-template <typename Scalar> class DropoutT : public ModuleT<Scalar> {
+template <typename Scalar>
+class DropoutT : public ModuleT<Scalar> {
 public:
   using Base = ModuleT<Scalar>;
   using TensorType = typename Base::TensorType;
@@ -21,15 +22,13 @@ public:
 
   explicit DropoutT(Scalar p = static_cast<Scalar>(0.5)) : p_(p) {
     if (!std::isfinite(p_) || p_ < Scalar{0} || p_ >= Scalar{1}) {
-      throw std::invalid_argument(
-          "nn::Dropout: la probabilidad p debe ser finita y estar en [0, 1).");
+      throw std::invalid_argument("nn::Dropout: la probabilidad p debe ser finita y estar en [0, 1).");
     }
   }
 
-  TensorType forward(const TensorType &input) override {
+  TensorType forward(const TensorType& input) override {
     if (!input.is_cpu()) {
-      throw std::runtime_error(
-          "nn::Dropout::forward: el tensor de entrada debe estar en CPU.");
+      throw std::runtime_error("nn::Dropout::forward: el tensor de entrada debe estar en CPU.");
     }
 
     if (!this->is_training() || p_ == Scalar{0} || input.empty()) {
@@ -39,7 +38,7 @@ public:
     const double keep_prob = 1.0 - static_cast<double>(p_);
     const Scalar scale = static_cast<Scalar>(1.0 / keep_prob);
     std::bernoulli_distribution keep_dist(keep_prob);
-    auto &rng = default_rng();
+    auto& rng = default_rng();
 
     MatrixType mask_mat(input.rows(), input.cols());
     for (Eigen::Index r = 0; r < input.rows(); ++r) {

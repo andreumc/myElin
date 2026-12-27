@@ -16,9 +16,9 @@ namespace myelin::data {
 
 // Iterador de mini-batches sobre cualquier DatasetT<Scalar> con barajado
 // determinista por época y soporte de range-based for.
-template <typename Scalar> class DataLoaderT {
-  static_assert(is_supported_scalar_v<Scalar>,
-                "myelin::data solo soporta float y double.");
+template <typename Scalar>
+class DataLoaderT {
+  static_assert(is_supported_scalar_v<Scalar>, "myelin::data solo soporta float y double.");
 
 public:
   using DatasetType = DatasetT<Scalar>;
@@ -26,46 +26,37 @@ public:
 
   class Iterator {
   public:
-    Iterator(const DatasetType *dataset,
-             std::shared_ptr<std::vector<Eigen::Index>> order,
-             std::size_t batch_size, std::size_t batch_idx)
-        : dataset_(dataset), order_(std::move(order)), batch_size_(batch_size),
-          batch_idx_(batch_idx) {}
+    Iterator(const DatasetType* dataset, std::shared_ptr<std::vector<Eigen::Index>> order, std::size_t batch_size,
+             std::size_t batch_idx)
+        : dataset_(dataset), order_(std::move(order)), batch_size_(batch_size), batch_idx_(batch_idx) {}
 
     BatchType operator*() const {
       const std::size_t start = batch_idx_ * batch_size_;
       const std::size_t end = std::min(start + batch_size_, order_->size());
-      std::vector<Eigen::Index> slice(
-          order_->begin() + static_cast<std::ptrdiff_t>(start),
-          order_->begin() + static_cast<std::ptrdiff_t>(end));
+      std::vector<Eigen::Index> slice(order_->begin() + static_cast<std::ptrdiff_t>(start),
+                                      order_->begin() + static_cast<std::ptrdiff_t>(end));
       return dataset_->get_batch(slice);
     }
 
-    Iterator &operator++() {
+    Iterator& operator++() {
       ++batch_idx_;
       return *this;
     }
 
-    bool operator==(const Iterator &other) const noexcept {
-      return batch_idx_ == other.batch_idx_;
-    }
+    bool operator==(const Iterator& other) const noexcept { return batch_idx_ == other.batch_idx_; }
 
-    bool operator!=(const Iterator &other) const noexcept {
-      return !(*this == other);
-    }
+    bool operator!=(const Iterator& other) const noexcept { return !(*this == other); }
 
   private:
-    const DatasetType *dataset_;
+    const DatasetType* dataset_;
     std::shared_ptr<std::vector<Eigen::Index>> order_;
     std::size_t batch_size_;
     std::size_t batch_idx_;
   };
 
-  DataLoaderT(const DatasetType &dataset, std::size_t batch_size,
-              bool shuffle = false, bool drop_last = false,
+  DataLoaderT(const DatasetType& dataset, std::size_t batch_size, bool shuffle = false, bool drop_last = false,
               std::uint64_t seed = 42ULL)
-      : dataset_(dataset), batch_size_(batch_size), shuffle_(shuffle),
-        drop_last_(drop_last), rng_(seed) {
+      : dataset_(dataset), batch_size_(batch_size), shuffle_(shuffle), drop_last_(drop_last), rng_(seed) {
     if (batch_size_ == 0) {
       throw std::invalid_argument("data::DataLoader: batch_size debe ser > 0.");
     }
@@ -103,12 +94,10 @@ public:
     return Iterator(&dataset_, std::move(order), batch_size_, 0);
   }
 
-  Iterator end() const {
-    return Iterator(&dataset_, nullptr, batch_size_, num_batches());
-  }
+  Iterator end() const { return Iterator(&dataset_, nullptr, batch_size_, num_batches()); }
 
 private:
-  const DatasetType &dataset_;
+  const DatasetType& dataset_;
   std::size_t batch_size_;
   bool shuffle_;
   bool drop_last_;

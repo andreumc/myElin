@@ -19,22 +19,23 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
   }
 }
 
-template <typename Scalar> bool approx(Scalar a, Scalar b, Scalar tol) {
+template <typename Scalar>
+bool approx(Scalar a, Scalar b, Scalar tol) {
   return std::isfinite(a) && std::isfinite(b) && std::abs(a - b) <= tol;
 }
 
-template <typename Scalar> void test_forward_values(Scalar tol) {
+template <typename Scalar>
+void test_forward_values(Scalar tol) {
   using Mat = MatrixT<Scalar>;
   Mat Z(2, 3);
-  Z << static_cast<Scalar>(-2.0), static_cast<Scalar>(0.0),
-      static_cast<Scalar>(1.5), static_cast<Scalar>(3.0),
+  Z << static_cast<Scalar>(-2.0), static_cast<Scalar>(0.0), static_cast<Scalar>(1.5), static_cast<Scalar>(3.0),
       static_cast<Scalar>(-0.5), static_cast<Scalar>(0.25);
 
   // Linear
@@ -73,29 +74,27 @@ template <typename Scalar> void test_forward_values(Scalar tol) {
   const Mat th = activation_forward<Scalar>(Z, Activation::Tanh);
   for (Eigen::Index r = 0; r < Z.rows(); ++r) {
     for (Eigen::Index c = 0; c < Z.cols(); ++c) {
-      check(approx(th(r, c), std::tanh(Z(r, c)), tol),
-            "Tanh forward incorrecto");
+      check(approx(th(r, c), std::tanh(Z(r, c)), tol), "Tanh forward incorrecto");
     }
   }
 
   // Softmax: suma por fila == 1 e invarianza a traslación constante
   const Mat sm = activation_forward<Scalar>(Z, Activation::Softmax);
-  const Mat sm_shift = activation_forward<Scalar>(
-      (Z.array() + static_cast<Scalar>(1000.0)).matrix(), Activation::Softmax);
+  const Mat sm_shift =
+      activation_forward<Scalar>((Z.array() + static_cast<Scalar>(1000.0)).matrix(), Activation::Softmax);
   for (Eigen::Index r = 0; r < Z.rows(); ++r) {
     check(approx(sm.row(r).sum(), Scalar{1}, tol), "Softmax fila no suma 1");
     for (Eigen::Index c = 0; c < Z.cols(); ++c) {
-      check(approx(sm(r, c), sm_shift(r, c), tol),
-            "Softmax no es invariante a shift grande");
+      check(approx(sm(r, c), sm_shift(r, c), tol), "Softmax no es invariante a shift grande");
     }
   }
 }
 
-template <typename Scalar> void test_extreme_stability(Scalar tol) {
+template <typename Scalar>
+void test_extreme_stability(Scalar tol) {
   using Mat = MatrixT<Scalar>;
   Mat Z(1, 4);
-  Z << static_cast<Scalar>(-1000.0), static_cast<Scalar>(-50.0),
-      static_cast<Scalar>(50.0), static_cast<Scalar>(1000.0);
+  Z << static_cast<Scalar>(-1000.0), static_cast<Scalar>(-50.0), static_cast<Scalar>(50.0), static_cast<Scalar>(1000.0);
 
   const Mat sig = activation_forward<Scalar>(Z, Activation::Sigmoid);
   check(approx(sig(0, 0), Scalar{0}, tol), "Sigmoid(-1000) debe ser 0");
@@ -160,20 +159,18 @@ void test_views_empty_and_errors() {
   Matrixd Z = Matrixd::Ones(4, 3);
   Matrixd out = Matrixd::Zero(4, 3);
   activation_forward<double>(Z.topRows(2), Activation::Tanh, out.topRows(2));
-  check(approx(out(0, 0), std::tanh(1.0), 1e-12),
-        "Vista topRows debe escribir en out");
+  check(approx(out(0, 0), std::tanh(1.0), 1e-12), "Vista topRows debe escribir en out");
   check(out(2, 0) == 0.0, "Filas fuera de la vista no deben modificarse");
 
   Matrixd empty_in(0, 3);
   Matrixd empty_out = activation_forward<double>(empty_in, Activation::Softmax);
-  check(empty_out.rows() == 0 && empty_out.cols() == 3,
-        "Entrada vacía debe devolver salida vacía (0, C)");
+  check(empty_out.rows() == 0 && empty_out.cols() == 3, "Entrada vacía debe devolver salida vacía (0, C)");
 
   bool caught = false;
   try {
     Matrixd bad_out(2, 2);
     activation_forward<double>(Z, Activation::ReLU, bad_out);
-  } catch (const std::invalid_argument &) {
+  } catch (const std::invalid_argument&) {
     caught = true;
   }
   check(caught, "Dimensiones incompatibles deben lanzar invalid_argument");
@@ -203,8 +200,7 @@ void test_sequential_with_new_activations() {
 
     const Matrixd preds = model.predict(X);
     for (Eigen::Index i = 0; i < 4; ++i) {
-      check(std::isfinite(preds(i, 0)) &&
-                ((preds(i, 0) > 0.5) == (y(i, 0) > 0.5)),
+      check(std::isfinite(preds(i, 0)) && ((preds(i, 0) > 0.5) == (y(i, 0) > 0.5)),
             "XOR debe converger con LeakyReLU y Tanh");
     }
   }

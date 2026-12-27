@@ -15,18 +15,19 @@ namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char *msg) {
+void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
   }
 }
 
-template <typename Fn> void check_throws_invalid_arg(Fn &&fn, const char *msg) {
+template <typename Fn>
+void check_throws_invalid_arg(Fn&& fn, const char* msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const std::invalid_argument &) {
+  } catch (const std::invalid_argument&) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -122,29 +123,24 @@ void test_validations() {
   TrainingConfig cfg;
   cfg.verbose = false;
   cfg.epochs = 0;
-  check_throws_invalid_arg([&]() { model.fit(X, y, cfg); },
-                           "epochs == 0 debe lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { model.fit(X, y, cfg); }, "epochs == 0 debe lanzar invalid_argument");
 
   cfg.epochs = 10;
   cfg.learning_rate = 0.0f;
-  check_throws_invalid_arg([&]() { model.fit(X, y, cfg); },
-                           "learning_rate <= 0 debe lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { model.fit(X, y, cfg); }, "learning_rate <= 0 debe lanzar invalid_argument");
 
   Matrix empty_X(0, 2);
   Matrix empty_y(0, 1);
   cfg.learning_rate = 0.01f;
-  check_throws_invalid_arg([&]() { model.fit(empty_X, empty_y, cfg); },
-                           "X vacío en fit debe lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { model.fit(empty_X, empty_y, cfg); }, "X vacío en fit debe lanzar invalid_argument");
 
   model.fit(X, y, cfg);
   Matrix bad_X(2, 3);
   bad_X.setZero();
-  check_throws_invalid_arg([&]() { (void)model.predict(bad_X); },
-                           "X con columnas inválidas en predict debe lanzar");
+  check_throws_invalid_arg([&]() { (void)model.predict(bad_X); }, "X con columnas inválidas en predict debe lanzar");
 
   const Matrix empty_pred = model.predict(empty_X);
-  check(empty_pred.rows() == 0 && empty_pred.cols() == 1,
-        "predict con 0 filas debe devolver matriz (0, out_dim)");
+  check(empty_pred.rows() == 0 && empty_pred.cols() == 1, "predict con 0 filas debe devolver matriz (0, out_dim)");
 }
 
 } // namespace
