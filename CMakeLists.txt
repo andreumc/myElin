@@ -53,6 +53,11 @@ add_library(myelin_data INTERFACE)
 add_library(myelin::data ALIAS myelin_data)
 target_link_libraries(myelin_data INTERFACE myelin::autograd)
 
+# Capa metrics (métricas de evaluación header-only)
+add_library(myelin_metrics INTERFACE)
+add_library(myelin::metrics ALIAS myelin_metrics)
+target_link_libraries(myelin_metrics INTERFACE myelin::data)
+
 # Capa optim (optimizadores y schedulers header-only)
 add_library(myelin_optim INTERFACE)
 add_library(myelin::optim ALIAS myelin_optim)
@@ -75,8 +80,9 @@ add_library(myelin::myelin ALIAS myelin_lib)
 target_link_libraries(myelin_lib INTERFACE
     myelin::core
     myelin::autograd
-    myelin::data
     myelin::optim
+    myelin::data
+    myelin::metrics
     myelin::nn
 )
 
@@ -146,6 +152,11 @@ if(MYELIN_BUILD_TESTS)
   target_link_libraries(test_norm_data PRIVATE myelin::myelin)
   target_compile_options(test_norm_data PRIVATE ${MYELIN_WARNINGS})
   add_test(NAME test_norm_data COMMAND test_norm_data)
+
+  add_executable(test_data_metrics test/test_data_metrics.cpp)
+  target_link_libraries(test_data_metrics PRIVATE myelin::myelin)
+  target_compile_options(test_data_metrics PRIVATE ${MYELIN_WARNINGS})
+  add_test(NAME test_data_metrics COMMAND test_data_metrics)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)

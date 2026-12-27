@@ -8,8 +8,11 @@
 #include <myelin/core/gradcheck.hpp>
 #include <myelin/core/losses.hpp>
 #include <myelin/core/types.hpp>
+#include <myelin/data/csv.hpp>
 #include <myelin/data/dataloader.hpp>
 #include <myelin/data/dataset.hpp>
+#include <myelin/data/preprocessing.hpp>
+#include <myelin/metrics/metrics.hpp>
 #include <myelin/nn/activations.hpp>
 #include <myelin/nn/containers.hpp>
 #include <myelin/nn/dropout.hpp>

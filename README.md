@@ -1,6 +1,6 @@
 # myElin
 
-**myElin** (inspirada en la mielina —*my-Elin*— por su foco en redes neuronales
+**myElin** (inspirada en la mielina —_my-Elin_— por su foco en redes neuronales
 compactas, rápidas y limpias en C++17) es un motor modular de aprendizaje
 profundo apoyado en Eigen3, orientado a claridad matemática, estabilidad
 numérica, verificación automática con sanitizers e inferencia eficiente en CPU
@@ -12,8 +12,8 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 ## Características
 
 - Arquitectura modular bajo `include/myelin/` con targets CMake por capas
-  (`myelin::core`, `myelin::autograd`, `myelin::data`, `myelin::optim`,
-  `myelin::nn`, `myelin::myelin`).
+  (`myelin::core`, `myelin::autograd`, `myelin::data`, `myelin::metrics`,
+  `myelin::optim`, `myelin::nn`, `myelin::myelin`).
 - Motor de _autograd_ dinámico (`TensorT<Scalar>` con abstracción `Device`,
   operadores diferenciables, activaciones y pérdidas fusionadas, `NoGradGuard`
   RAII y exportación de grafos a Graphviz `.dot`).
@@ -22,7 +22,7 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
   `centered`, momentum), `Adam` (L2 acoplado), `AdamW` (weight decay
   desacoplado), recorte de gradientes (`clip_grad_norm` y `clip_grad_value`) y
   planificadores (`ConstantLR`, `StepLR`, `ExponentialLR`, `LinearWarmupLR` y
-  `CosineAnnealingLR` con *warmup*).
+  `CosineAnnealingLR` con _warmup_).
 - Capas modulares sobre _autograd_ en `myelin::nn`: `ModuleT`, `LinearT` (con
   `InitScheme` Xavier/He/Zeros y bias opcional), módulos de activación (`ReLU`,
   `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`), `DropoutT` invertido,
@@ -31,8 +31,15 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
   deduplicación de parámetros y `summary()`) y semilla determinista
   `myelin::nn::manual_seed`.
 - Pipeline de datos en `myelin::data`: `TensorDatasetT`, `train_val_split`
-  determinista y `DataLoaderT` con soporte _range-based for_, barajado por época,
-  `drop_last` y `reset_seed()`.
+  determinista, `DataLoaderT` con soporte _range-based for_, barajado por época,
+  `drop_last` y `reset_seed()`, lectura/escritura CSV sin dependencias
+  (`load_csv`, `write_csv`, `load_csv_dataset`, `load_csv_classification`) y
+  preprocesado numéricamente estable (`StandardScaler`, `MinMaxScaler`,
+  `one_hot_encode`, `argmax_rows`).
+- Métricas de evaluación en `myelin::metrics`: regresión (`mse`, `rmse`, `mae`,
+  $R^2$) y clasificación (`accuracy_score`, `binary_accuracy`,
+  `confusion_matrix`, `ClassificationReport` con precisión/recall/F1 por clase,
+  macro y ponderada).
 - Precisión parametrizada con plantillas `float` (`Matrixf`, `SequentialModelf`)
   y `double` (`Matrixd`, `SequentialModeld`) en el mismo binario sobre matrices
   `RowMajor` de Eigen con instanciación explícita.
@@ -51,7 +58,7 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 - Verificación numérica de gradientes en `double` por diferencias finitas
   centradas (`gradcheck.hpp`).
 - Compilación con CMake Presets (`debug`, `sanitize`, `release`, `bench`),
-  Ninja, soporte OpenMP opcional, suite de 12 tests en CTest, suite histórica
+  Ninja, soporte OpenMP opcional, suite de 13 tests en CTest, suite histórica
   ejecutable en `progression/` (`MYELIN_BUILD_PROGRESSION=ON`) e integración
   continua con GitHub Actions (`release` y `sanitize`).
 
@@ -79,8 +86,12 @@ myElin/
 │       │   ├── losses.hpp          # Pérdidas de regresión y clasificación fusionada
 │       │   └── types.hpp           # Tipos RowMajor y traits float/double
 │       ├── data/
+│       │   ├── csv.hpp             # parse_csv, load_csv, write_csv y constructores de datasets
 │       │   ├── dataloader.hpp      # DataLoaderT (range-for, shuffle determinista, drop_last)
-│       │   └── dataset.hpp         # BatchT, DatasetT, TensorDatasetT y train_val_split
+│       │   ├── dataset.hpp         # BatchT, DatasetT, TensorDatasetT y train_val_split
+│       │   └── preprocessing.hpp   # StandardScalerT, MinMaxScalerT, one_hot_encode y argmax_rows
+│       ├── metrics/
+│       │   └── metrics.hpp         # MSE/RMSE/MAE/R2, confusion_matrix y ClassificationReport
 │       ├── nn/
 │       │   ├── activations.hpp     # Módulos ReLU, LeakyReLU, Sigmoid, Tanh y Softmax
 │       │   ├── containers.hpp      # SequentialT (train/eval, deduplicación y summary)
@@ -113,6 +124,7 @@ myElin/
 │   ├── test_activations.cpp        # Tests de activaciones y estabilidad numérica
 │   ├── test_autograd_graph.cpp     # Tests de nodos fusionados, NoGradGuard y export .dot
 │   ├── test_autograd_ops.cpp       # Tests de operadores básicos y grafo dinámico
+│   ├── test_data_metrics.cpp       # Tests de scalers, CSV, métricas y pipeline end-to-end
 │   ├── test_gradcheck.cpp          # Tests de gradcheck y cadena MLP de 2 capas
 │   ├── test_losses.cpp             # Tests de pérdidas y variantes fusionadas
 │   ├── test_nn.cpp                 # Tests de Module, Linear, activaciones, Dropout y Sequential
