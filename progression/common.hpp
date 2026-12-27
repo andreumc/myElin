@@ -155,18 +155,8 @@ struct MetricsRow {
   double elapsed_ms = 0.0;
 };
 
-inline void print_banner(const std::string &milestone,
-                         const std::string &commits,
-                         const std::string &unlocked,
-                         const std::string &missing) {
-  std::cout << "\n============================================================"
-               "==================\n";
-  std::cout << "  " << milestone << "\n";
-  std::cout << "  Commits:      " << commits << "\n";
-  std::cout << "  Desbloqueado: " << unlocked << "\n";
-  std::cout << "  Aún falta:    " << missing << "\n";
-  std::cout << "============================================================"
-               "==================\n";
+inline void print_banner(const std::string &milestone) {
+  std::cout << '\n' << milestone << "\n\n";
 }
 
 inline void print_table(const std::vector<MetricsRow> &rows) {

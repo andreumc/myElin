@@ -48,6 +48,11 @@ add_library(myelin_autograd INTERFACE)
 add_library(myelin::autograd ALIAS myelin_autograd)
 target_link_libraries(myelin_autograd INTERFACE myelin::core)
 
+# Capa data (datasets y DataLoader header-only)
+add_library(myelin_data INTERFACE)
+add_library(myelin::data ALIAS myelin_data)
+target_link_libraries(myelin_data INTERFACE myelin::autograd)
+
 # Capa optim (optimizadores y schedulers header-only)
 add_library(myelin_optim INTERFACE)
 add_library(myelin::optim ALIAS myelin_optim)
@@ -70,6 +75,7 @@ add_library(myelin::myelin ALIAS myelin_lib)
 target_link_libraries(myelin_lib INTERFACE
     myelin::core
     myelin::autograd
+    myelin::data
     myelin::optim
     myelin::nn
 )

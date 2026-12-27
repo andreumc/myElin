@@ -132,10 +132,7 @@ int main(int argc, char **argv) {
       "SoftmaxCrossEntropy fusionado y gradcheck.");
 
   myelin_prog::print_banner(
-      "Hito 02 — Core v1.1.0 (float/double + LeakyReLU + SoftmaxCE + gradcheck)",
-      "86f1114 -> c6a55a3 (v1.1.0)",
-      "Plantillas float/double, LeakyReLU/Tanh, SoftmaxCE fusionado, gradcheck",
-      "Tensor, grafo de autograd, optimizadores adaptativos, schedulers, nn");
+      "Hito 02 — Core v1.1.0 (float/double + LeakyReLU + SoftmaxCE + gradcheck)");
 
   // 1) Verificación numérica en double sobre un mini-MLP antes de entrenar
   {

@@ -131,10 +131,7 @@ int main(int argc, char **argv) {
       "CosineAnnealingLR(warmup) + clip_grad_norm.");
 
   myelin_prog::print_banner(
-      "Hito 04 — Optimizadores desacoplados, Gradient Clipping y LR Schedulers",
-      "bf9fb01 -> 38dd633",
-      "SGD(Nesterov), RMSprop(centered), AdamW, clip_grad_norm, CosineWarmup",
-      "Capas modulares nn::Linear/Sequential, Dropout, BatchNorm, DataLoader");
+      "Hito 04 — Optimizadores desacoplados, Gradient Clipping y LR Schedulers");
 
   const auto ds_raw = myelin_prog::make_spiral_dataset<float>();
   myelin::Tensorf X_tr = myelin::Tensorf::from_matrix(ds_raw.x_train, false);

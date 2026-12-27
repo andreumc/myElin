@@ -12,22 +12,29 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 ## Características
 
 - Arquitectura modular bajo `include/myelin/` con targets CMake por capas
-  (`myelin::core`, `myelin::autograd`, `myelin::optim`, `myelin::nn`,
-  `myelin::myelin`).
+  (`myelin::core`, `myelin::autograd`, `myelin::data`, `myelin::optim`,
+  `myelin::nn`, `myelin::myelin`).
 - Motor de _autograd_ dinámico (`TensorT<Scalar>` con abstracción `Device`,
   operadores diferenciables, activaciones y pérdidas fusionadas, `NoGradGuard`
   RAII y exportación de grafos a Graphviz `.dot`).
-- Optimizadores desacoplados en `myelin::optim`: `SGD` (momentum, dampening,
-  Nesterov y weight decay), `RMSprop` (estándar, `centered`, momentum), `Adam`
-  (L2 acoplado), `AdamW` (weight decay desacoplado) y recorte de gradientes
-  (`clip_grad_norm` y `clip_grad_value`).
+- Optimizadores desacoplados y _LR schedulers_ en `myelin::optim`: `SGD`
+  (momentum, dampening, Nesterov y weight decay), `RMSprop` (estándar,
+  `centered`, momentum), `Adam` (L2 acoplado), `AdamW` (weight decay
+  desacoplado), recorte de gradientes (`clip_grad_norm` y `clip_grad_value`) y
+  planificadores (`ConstantLR`, `StepLR`, `ExponentialLR`, `LinearWarmupLR` y
+  `CosineAnnealingLR` con *warmup*).
+- Capas modulares sobre _autograd_ en `myelin::nn`: `ModuleT`, `LinearT` (con
+  `InitScheme` Xavier/He/Zeros y bias opcional), módulos de activación (`ReLU`,
+  `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`), `DropoutT` invertido,
+  `SequentialT` (propagación de `train()`/`eval()`, deduplicación de parámetros
+  y `summary()`) y semilla determinista `myelin::nn::manual_seed`.
 - Precisión parametrizada con plantillas `float` (`Matrixf`, `SequentialModelf`)
   y `double` (`Matrixd`, `SequentialModeld`) en el mismo binario sobre matrices
   `RowMajor` de Eigen con instanciación explícita.
-- Modelo secuencial `SequentialModelT<Scalar>` encapsulado (sin estado global
-  estático) con capas densas configurables e inicialización diferenciada: He
-  (Kaiming) uniforme para `ReLU` y `LeakyReLU`, y Xavier/Glorot uniforme para el
-  resto, con semilla determinista.
+- Modelo secuencial legado `SequentialModelT<Scalar>` encapsulado (sin estado
+  global estático) con capas densas configurables e inicialización diferenciada:
+  He (Kaiming) uniforme para `ReLU` y `LeakyReLU`, y Xavier/Glorot uniforme para
+  el resto, con semilla determinista.
 - Activaciones vectorizadas y estables: `ReLU`, `LeakyReLU`, `Sigmoid`, `Tanh`,
   `Softmax` y `Linear`.
 - Pérdidas de regresión (`MSE`, `MAE`, `Huber`) y clasificación fusionada
@@ -39,7 +46,8 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 - Verificación numérica de gradientes en `double` por diferencias finitas
   centradas (`gradcheck.hpp`).
 - Compilación con CMake Presets (`debug`, `sanitize`, `release`, `bench`),
-  Ninja, soporte OpenMP opcional, suite de 9 tests en CTest e integración
+  Ninja, soporte OpenMP opcional, suite de 11 tests en CTest, suite histórica
+  ejecutable en `progression/` (`MYELIN_BUILD_PROGRESSION=ON`) e integración
   continua con GitHub Actions (`release` y `sanitize`).
 
 ## Estructura del proyecto
@@ -66,13 +74,27 @@ myElin/
 │       │   ├── losses.hpp          # Pérdidas de regresión y clasificación fusionada
 │       │   └── types.hpp           # Tipos RowMajor y traits float/double
 │       ├── nn/
-│       │   └── sequential.hpp      # Modelo secuencial parametrizado por precisión
+│       │   ├── activations.hpp     # Módulos ReLU, LeakyReLU, Sigmoid, Tanh y Softmax
+│       │   ├── containers.hpp      # SequentialT (train/eval, deduplicación y summary)
+│       │   ├── dropout.hpp         # DropoutT invertido sobre autograd
+│       │   ├── linear.hpp          # LinearT con InitScheme (Xavier/He/Zeros) y bias opcional
+│       │   ├── module.hpp          # Clase base ModuleT y PRNG thread_local (manual_seed)
+│       │   └── sequential.hpp      # Modelo secuencial legado parametrizado por precisión
 │       ├── optim/
 │       │   ├── adam.hpp            # Adam (L2 acoplado) y AdamW (weight decay desacoplado)
 │       │   ├── optimizer.hpp       # Clase base OptimizerT y clipping de gradientes
 │       │   ├── rmsprop.hpp         # RMSprop (alpha, centered, momentum, weight decay)
+│       │   ├── scheduler.hpp       # ConstantLR, StepLR, ExponentialLR, LinearWarmupLR y CosineAnnealingLR
 │       │   └── sgd.hpp             # SGD (momentum, dampening, Nesterov, weight decay)
 │       └── myelin.hpp              # Cabecera paraguas de la API pública
+├── progression/                    # Hitos históricos ejecutables sobre el mismo problema
+│   ├── 01_v1_manual_sgd.cpp        # Hito 01: v1.0.0 (backprop manual, Sigmoid, MSE, SGD)
+│   ├── 02_core_precision_losses.cpp# Hito 02: v1.1.0 (float/double, LeakyReLU, SoftmaxCE, gradcheck)
+│   ├── 03_autograd_graph.cpp       # Hito 03: Tensor, autograd, NoGradGuard y export .dot
+│   ├── 04_optim_schedulers.cpp     # Hito 04: Nesterov, RMSprop, AdamW, clipping y CosineWarmup
+│   ├── 05_nn_modules.cpp           # Hito 05: nn::Sequential, Linear, Dropout y train/eval
+│   ├── common.hpp                  # Dataset espiral 3-clases y utilidades de formato
+│   └── README.md                   # Guía de los hitos progresivos
 ├── src/
 │   ├── nn/
 │   │   └── sequential.cpp          # Implementación e instanciación explícita float/double
@@ -83,8 +105,10 @@ myElin/
 │   ├── test_autograd_ops.cpp       # Tests de operadores básicos y grafo dinámico
 │   ├── test_gradcheck.cpp          # Tests de gradcheck y cadena MLP de 2 capas
 │   ├── test_losses.cpp             # Tests de pérdidas y variantes fusionadas
+│   ├── test_nn.cpp                 # Tests de Module, Linear, activaciones, Dropout y Sequential
 │   ├── test_optim.cpp              # Tests de SGD, RMSprop, Adam/AdamW, clipping y XOR
 │   ├── test_precision.cpp          # Tests de precisión float/double y reproducibilidad
+│   ├── test_scheduler.cpp          # Tests de los 5 LR schedulers y reset/resume
 │   ├── test_smoke.cpp              # Tests automáticos (mini-batch, XOR, validaciones)
 │   └── test_tensor.cpp             # Tests de Tensor, vistas externas y gradientes
 ├── .gitignore
@@ -150,6 +174,21 @@ cfg.seed = 42;
 
 model.fit(X, y, cfg);
 myelin::Matrix preds = model.predict(X);
+```
+
+## Progresión histórica (`progression/`)
+
+La carpeta [progression/](progression/README.md) compila 5 ejecutables
+(`MYELIN_BUILD_PROGRESSION=ON` por defecto, fuera de CTest) que resuelven el
+mismo problema de clasificación no lineal (espiral de 3 clases) usando solo las
+capacidades disponibles en cada hito de la librería:
+
+```sh
+# Ejecutar toda la progresión en orden
+for prog in ./build/release/prog_*; do "$prog"; done
+
+# O un hito concreto con detalle época a época
+./build/release/prog_05_nn_modules --verbose
 ```
 
 ## Visualización del grafo de autograd (Graphviz)

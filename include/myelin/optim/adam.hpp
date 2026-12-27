@@ -77,8 +77,12 @@ public:
       }
 
       ++st.t;
-      const Scalar bc1 = one - std::pow(beta1_, static_cast<Scalar>(st.t));
-      const Scalar bc2 = one - std::pow(beta2_, static_cast<Scalar>(st.t));
+      const Scalar bc1 = static_cast<Scalar>(
+          1.0 -
+          std::pow(static_cast<double>(beta1_), static_cast<double>(st.t)));
+      const Scalar bc2 = static_cast<Scalar>(
+          1.0 -
+          std::pow(static_cast<double>(beta2_), static_cast<double>(st.t)));
 
       st.m = beta1_ * st.m + one_minus_b1 * grad;
       st.v.array() =

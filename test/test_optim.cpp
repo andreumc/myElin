@@ -266,11 +266,16 @@ void test_gradient_clipping() {
     g << 3e20f, 4e20f;
     big.accumulate_grad(g);
     std::vector<Tensorf> params = {big};
-    const float norm_before = clip_grad_norm(params, 1.0f);
+    const float norm_before = clip_grad_norm(params, 1.0);
     check(std::isfinite(norm_before),
           "clip_grad_norm en float32 no debe desbordar con gradientes grandes");
     check(big.const_grad().allFinite(),
           "Gradientes recortados en float32 deben quedar finitos");
+
+    myelin::optim::SGDf opt_f(params, 0.01f);
+    clip_grad_value(opt_f, 0.5);
+    check(big.const_grad().cwiseAbs().maxCoeff() <= 0.5f + 1e-6f,
+          "clip_grad_value con literal double debe deducir float correctamente");
   }
 }
 

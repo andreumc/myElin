@@ -13,10 +13,7 @@ int main(int argc, char **argv) {
       "Sigmoid, MSE y SGD puro.");
 
   myelin_prog::print_banner(
-      "Hito 01 — Núcleo inicial v1.0.0 (backprop manual + Sigmoid + MSE)",
-      "a1e9e5a -> ae19c5b (v1.0.0)",
-      "Matrices float32 (Eigen), Sigmoid, MSE, regla de la cadena a mano",
-      "double, LeakyReLU/Tanh, SoftmaxCE, gradcheck, autograd, optim, nn");
+      "Hito 01 — Núcleo inicial v1.0.0 (backprop manual + Sigmoid + MSE)");
 
   const auto ds = myelin_prog::make_spiral_dataset<float>();
   std::mt19937_64 rng(myelin_prog::kModelSeed);

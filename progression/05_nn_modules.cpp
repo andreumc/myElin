@@ -105,10 +105,7 @@ int main(int argc, char **argv) {
       "Dropout.");
 
   myelin_prog::print_banner(
-      "Hito 05 — Capa modular myelin::nn (Sequential, Linear, Dropout, eval/train)",
-      "Commit 11 (HEAD)",
-      "nn::Module, nn::Linear, activaciones, nn::Dropout, nn::Sequential, summary()",
-      "BatchNorm1d/LayerNorm, DataLoader mini-batch, métricas avanzadas, int8");
+      "Hito 05 — Capa modular myelin::nn (Sequential, Linear, Dropout, eval/train)");
 
   const auto ds_raw = myelin_prog::make_spiral_dataset<float>();
   myelin::Tensorf X_tr = myelin::Tensorf::from_matrix(ds_raw.x_train, false);

@@ -14,6 +14,13 @@ namespace myelin::optim {
 
 namespace detail {
 
+template <typename T> struct type_identity {
+  using type = T;
+};
+
+template <typename T>
+using type_identity_t = typename type_identity<T>::type;
+
 template <typename Scalar>
 void validate_non_negative(Scalar value, const char *name) {
   if (!std::isfinite(value) || value < Scalar{0}) {
@@ -115,8 +122,10 @@ protected:
 
 // Recorte global de gradientes por norma L2 (devuelve la norma total previa)
 template <typename Scalar>
-Scalar clip_grad_norm(std::vector<TensorT<Scalar>> &params, Scalar max_norm,
-                      Scalar eps = static_cast<Scalar>(1e-6)) {
+Scalar clip_grad_norm(std::vector<TensorT<Scalar>> &params,
+                      detail::type_identity_t<Scalar> max_norm,
+                      detail::type_identity_t<Scalar> eps =
+                          static_cast<Scalar>(1e-6)) {
   static_assert(is_supported_scalar_v<Scalar>,
                 "myelin::optim solo soporta float y double.");
 
@@ -151,14 +160,17 @@ Scalar clip_grad_norm(std::vector<TensorT<Scalar>> &params, Scalar max_norm,
 }
 
 template <typename Scalar>
-Scalar clip_grad_norm(OptimizerT<Scalar> &optimizer, Scalar max_norm,
-                      Scalar eps = static_cast<Scalar>(1e-6)) {
+Scalar clip_grad_norm(OptimizerT<Scalar> &optimizer,
+                      detail::type_identity_t<Scalar> max_norm,
+                      detail::type_identity_t<Scalar> eps =
+                          static_cast<Scalar>(1e-6)) {
   return clip_grad_norm(optimizer.parameters(), max_norm, eps);
 }
 
 // Recorte elemento a elemento de gradientes en [-clip_value, clip_value]
 template <typename Scalar>
-void clip_grad_value(std::vector<TensorT<Scalar>> &params, Scalar clip_value) {
+void clip_grad_value(std::vector<TensorT<Scalar>> &params,
+                     detail::type_identity_t<Scalar> clip_value) {
   static_assert(is_supported_scalar_v<Scalar>,
                 "myelin::optim solo soporta float y double.");
 
@@ -176,7 +188,8 @@ void clip_grad_value(std::vector<TensorT<Scalar>> &params, Scalar clip_value) {
 }
 
 template <typename Scalar>
-void clip_grad_value(OptimizerT<Scalar> &optimizer, Scalar clip_value) {
+void clip_grad_value(OptimizerT<Scalar> &optimizer,
+                     detail::type_identity_t<Scalar> clip_value) {
   clip_grad_value(optimizer.parameters(), clip_value);
 }
 

@@ -26,10 +26,7 @@ int main(int argc, char **argv) {
   }
 
   myelin_prog::print_banner(
-      "Hito 03 — Motor de Autograd (grafo dinámico + NoGradGuard + export .dot)",
-      "1bd429a -> 3f79fa0",
-      "Tensor, operadores diferenciables, backward() automático, NoGradGuard, .dot",
-      "Optimizadores (Nesterov/RMSprop/AdamW), LR schedulers, capas nn::");
+      "Hito 03 — Motor de Autograd (grafo dinámico + NoGradGuard + export .dot)");
 
   const auto ds_raw = myelin_prog::make_spiral_dataset<float>();
   myelin::Tensorf X_tr = myelin::Tensorf::from_matrix(ds_raw.x_train, false);
