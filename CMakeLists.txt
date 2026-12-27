@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(MYELIN_OPENMP "Habilitar paralelismo con OpenMP" ON)
 option(MYELIN_BUILD_TESTS "Compilar tests unitarios con CTest" ON)
 option(MYELIN_BUILD_EXAMPLES "Compilar ejemplos" ON)
+option(MYELIN_BUILD_PROGRESSION "Compilar hitos de progreso histórico" ON)
 option(MYELIN_BUILD_BENCHMARKS "Compilar benchmarks" OFF)
 
 # Perfiles (Debug, Sanitize, Release, Bench)
@@ -57,7 +58,7 @@ add_library(myelin_nn STATIC
     src/nn/sequential.cpp
 )
 add_library(myelin::nn ALIAS myelin_nn)
-target_link_libraries(myelin_nn PUBLIC myelin::core)
+target_link_libraries(myelin_nn PUBLIC myelin::core myelin::autograd)
 target_compile_options(myelin_nn PRIVATE ${MYELIN_WARNINGS})
 if(NOT _myelin_use_openmp)
   target_compile_options(myelin_nn PRIVATE -Wno-unknown-pragmas)
@@ -129,12 +130,33 @@ if(MYELIN_BUILD_TESTS)
   target_link_libraries(test_scheduler PRIVATE myelin::myelin)
   target_compile_options(test_scheduler PRIVATE ${MYELIN_WARNINGS})
   add_test(NAME test_scheduler COMMAND test_scheduler)
+
+  add_executable(test_nn test/test_nn.cpp)
+  target_link_libraries(test_nn PRIVATE myelin::myelin)
+  target_compile_options(test_nn PRIVATE ${MYELIN_WARNINGS})
+  add_test(NAME test_nn COMMAND test_nn)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)
   add_executable(example_autograd_dot examples/autograd_dot.cpp)
   target_link_libraries(example_autograd_dot PRIVATE myelin::myelin)
   target_compile_options(example_autograd_dot PRIVATE ${MYELIN_WARNINGS})
+endif()
+
+if(MYELIN_BUILD_PROGRESSION)
+  foreach(prog_spec
+      "prog_01_v1_manual_sgd;progression/01_v1_manual_sgd.cpp"
+      "prog_02_core_precision_losses;progression/02_core_precision_losses.cpp"
+      "prog_03_autograd_graph;progression/03_autograd_graph.cpp"
+      "prog_04_optim_schedulers;progression/04_optim_schedulers.cpp"
+      "prog_05_nn_modules;progression/05_nn_modules.cpp"
+  )
+    list(GET prog_spec 0 prog_target)
+    list(GET prog_spec 1 prog_src)
+    add_executable(${prog_target} ${prog_src})
+    target_link_libraries(${prog_target} PRIVATE myelin::myelin)
+    target_compile_options(${prog_target} PRIVATE ${MYELIN_WARNINGS})
+  endforeach()
 endif()
 
 if(MYELIN_BUILD_BENCHMARKS)

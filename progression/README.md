@@ -1,0 +1,30 @@
+# Progresión histórica de `myElin` (`progression/`)
+
+Esta carpeta recoge la evolución real de la librería hito a hito sobre **el
+mismo problema** (espiral no lineal de 3 clases con ruido gaussiano, 360
+muestras de entrenamiento y 300 de validación, arquitectura `2 -> 64 -> 64 -> 3`,
+300 épocas). Cada programa utiliza únicamente las capacidades desbloqueadas
+hasta ese punto del historial Git.
+
+## Hitos disponibles
+
+| Ejecutable | Hito / Commits | Qué desbloquea respecto al anterior |
+| :--- | :--- | :--- |
+| `prog_01_v1_manual_sgd` | `v1.0.0` (`a1e9e5a` → `ae19c5b`) | Matrices `float32`, `Sigmoid`, `MSE`, regla de la cadena y SGD escritos a mano. |
+| `prog_02_core_precision_losses` | `v1.1.0` (`86f1114` → `c6a55a3`) | Precisión `float`/`double`, `LeakyReLU` + He, `SoftmaxCrossEntropy` fusionada y `gradcheck`. |
+| `prog_03_autograd_graph` | Autograd (`1bd429a` → `3f79fa0`) | `Tensor`, grafo dinámico, `backward()` automático, `NoGradGuard` y exportación `.dot`. |
+| `prog_04_optim_schedulers` | Optim (`bf9fb01` → `38dd633`) | `SGD(Nesterov)`, `RMSprop`, `AdamW`, `clip_grad_norm` y `CosineAnnealingLR` con *warmup*. |
+| `prog_05_nn_modules` | Commit 11 | `nn::Sequential`, `nn::Linear`, activaciones como módulos, `nn::Dropout` y `train()`/`eval()`. |
+
+## Cómo ejecutarlos
+
+```sh
+cmake --preset release && cmake --build --preset release
+
+# Ejecutar un hito concreto (añade --verbose para ver época a época)
+./build/release/prog_01_v1_manual_sgd
+./build/release/prog_05_nn_modules --verbose
+
+# Recorrer toda la progresión de principio a fin
+for prog in ./build/release/prog_*; do "$prog"; done
+```

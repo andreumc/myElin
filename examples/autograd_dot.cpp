@@ -74,8 +74,7 @@ int main(int argc, char **argv) {
 
   try {
     const std::string graph_name = diamond ? "diamond_graph" : "mlp_autograd";
-    myelin::Tensord root =
-        diamond ? build_diamond_graph() : build_mlp_graph();
+    myelin::Tensord root = diamond ? build_diamond_graph() : build_mlp_graph();
 
     if (output_path.empty()) {
       std::cout << myelin::export_dot(root, graph_name);
