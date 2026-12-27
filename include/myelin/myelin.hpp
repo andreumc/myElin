@@ -8,11 +8,14 @@
 #include <myelin/core/gradcheck.hpp>
 #include <myelin/core/losses.hpp>
 #include <myelin/core/types.hpp>
+#include <myelin/data/dataloader.hpp>
+#include <myelin/data/dataset.hpp>
 #include <myelin/nn/activations.hpp>
 #include <myelin/nn/containers.hpp>
 #include <myelin/nn/dropout.hpp>
 #include <myelin/nn/linear.hpp>
 #include <myelin/nn/module.hpp>
+#include <myelin/nn/norm.hpp>
 #include <myelin/nn/sequential.hpp>
 #include <myelin/optim/adam.hpp>
 #include <myelin/optim/optimizer.hpp>

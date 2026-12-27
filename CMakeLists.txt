@@ -141,6 +141,11 @@ if(MYELIN_BUILD_TESTS)
   target_link_libraries(test_nn PRIVATE myelin::myelin)
   target_compile_options(test_nn PRIVATE ${MYELIN_WARNINGS})
   add_test(NAME test_nn COMMAND test_nn)
+
+  add_executable(test_norm_data test/test_norm_data.cpp)
+  target_link_libraries(test_norm_data PRIVATE myelin::myelin)
+  target_compile_options(test_norm_data PRIVATE ${MYELIN_WARNINGS})
+  add_test(NAME test_norm_data COMMAND test_norm_data)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)
@@ -156,6 +161,7 @@ if(MYELIN_BUILD_PROGRESSION)
       "prog_03_autograd_graph;progression/03_autograd_graph.cpp"
       "prog_04_optim_schedulers;progression/04_optim_schedulers.cpp"
       "prog_05_nn_modules;progression/05_nn_modules.cpp"
+      "prog_06_norm_and_dataloader;progression/06_norm_and_dataloader.cpp"
   )
     list(GET prog_spec 0 prog_target)
     list(GET prog_spec 1 prog_src)

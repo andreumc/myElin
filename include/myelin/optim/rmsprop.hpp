@@ -25,9 +25,8 @@ public:
 
   RMSpropT(std::vector<TensorType> params, const ConfigType &cfg = {})
       : Base(std::move(params), cfg.learning_rate), alpha_(cfg.alpha),
-        eps_(cfg.eps), weight_decay_(cfg.weight_decay),
-        momentum_(cfg.momentum), centered_(cfg.centered),
-        states_(this->params_.size()) {
+        eps_(cfg.eps), weight_decay_(cfg.weight_decay), momentum_(cfg.momentum),
+        centered_(cfg.centered), states_(this->params_.size()) {
     detail::validate_unit_closed(alpha_, "RMSprop: alpha");
     detail::validate_positive(eps_, "RMSprop: eps");
     detail::validate_non_negative(weight_decay_, "RMSprop: weight_decay");

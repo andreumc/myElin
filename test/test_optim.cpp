@@ -127,7 +127,8 @@ void test_rmsprop_variants() {
     cfg.eps = 1e-8;
     RMSpropd opt({w}, cfg);
 
-    // Paso 1: g=2.0 -> sq = 0.1*4 = 0.4 -> w = 1.0 - 0.1*(2.0 / (sqrt(0.4)+1e-8))
+    // Paso 1: g=2.0 -> sq = 0.1*4 = 0.4 -> w = 1.0 - 0.1*(2.0 /
+    // (sqrt(0.4)+1e-8))
     w.accumulate_grad(Matrixd::Constant(1, 1, 2.0));
     opt.step();
     const double expected = 1.0 - 0.1 * (2.0 / (std::sqrt(0.4) + 1e-8));
@@ -229,13 +230,14 @@ void test_gradient_clipping() {
     check(approx(norm_before, 5.0, 1e-11),
           "clip_grad_norm debe devolver la norma previa exacta (5.0)");
 
-    const double norm_after = std::sqrt(a.const_grad().squaredNorm() +
-                                        b.const_grad().squaredNorm());
+    const double norm_after =
+        std::sqrt(a.const_grad().squaredNorm() + b.const_grad().squaredNorm());
     check(approx(norm_after, 2.5, 1e-9),
           "Norma tras clip_grad_norm debe ser max_norm (2.5)");
-    check(approx(a.const_grad()(0, 0), 1.5, 1e-9) &&
-              approx(b.const_grad()(0, 1), 2.0, 1e-9),
-          "clip_grad_norm debe escalar proporcionalmente preservando dirección");
+    check(
+        approx(a.const_grad()(0, 0), 1.5, 1e-9) &&
+            approx(b.const_grad()(0, 1), 2.0, 1e-9),
+        "clip_grad_norm debe escalar proporcionalmente preservando dirección");
 
     // Si norma <= max_norm no debe modificar nada
     const double norm_noop = clip_grad_norm(params, 10.0);
@@ -274,8 +276,9 @@ void test_gradient_clipping() {
 
     myelin::optim::SGDf opt_f(params, 0.01f);
     clip_grad_value(opt_f, 0.5);
-    check(big.const_grad().cwiseAbs().maxCoeff() <= 0.5f + 1e-6f,
-          "clip_grad_value con literal double debe deducir float correctamente");
+    check(
+        big.const_grad().cwiseAbs().maxCoeff() <= 0.5f + 1e-6f,
+        "clip_grad_value con literal double debe deducir float correctamente");
   }
 }
 
@@ -291,17 +294,13 @@ void test_frozen_and_autograd_xor_convergence() {
     AdamWd opt({frozen, unused, active}, 0.1, 0.9, 0.999, 1e-8, 0.1);
     opt.step();
     check(frozen.item() == 5.0, "Parámetro congelado no debe modificarse");
-    check(unused.item() == 7.0,
-          "Parámetro sin gradiente no debe modificarse");
+    check(unused.item() == 7.0, "Parámetro sin gradiente no debe modificarse");
     check(active.item() < 2.0, "Parámetro activo debe actualizarse");
   }
 
   // Entrenamiento completo de XOR con autograd + AdamW (float32)
   Matrixf mX(4, 2);
-  mX << 0.0f, 0.0f,
-        0.0f, 1.0f,
-        1.0f, 0.0f,
-        1.0f, 1.0f;
+  mX << 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f;
   Matrixf mY(4, 1);
   mY << 0.0f, 1.0f, 1.0f, 0.0f;
 
@@ -336,9 +335,8 @@ void test_frozen_and_autograd_xor_convergence() {
         "XOR con autograd + AdamW + clipping debe converger (loss < 0.05)");
 
   myelin::NoGradGuard ng;
-  Tensorf preds =
-      add_row_bias(matmul(myelin::tanh(add_row_bias(matmul(X, W1), b1)), W2),
-                   b2);
+  Tensorf preds = add_row_bias(
+      matmul(myelin::tanh(add_row_bias(matmul(X, W1), b1)), W2), b2);
   for (Eigen::Index i = 0; i < 4; ++i) {
     check((preds(i, 0) > 0.0f) == (mY(i, 0) > 0.5f),
           "Clasificación XOR con AdamW incorrecta");

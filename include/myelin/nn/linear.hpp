@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cmath>
-#include <cstddef>
 #include <optional>
 #include <random>
 #include <stdexcept>
@@ -43,10 +42,10 @@ public:
           "nn::Linear::forward: el tensor de entrada debe estar en CPU.");
     }
     if (input.cols() != in_features_) {
-      throw std::invalid_argument(
-          "nn::Linear::forward: número de columnas (" +
-          std::to_string(input.cols()) + ") distinto de in_features (" +
-          std::to_string(in_features_) + ").");
+      throw std::invalid_argument("nn::Linear::forward: número de columnas (" +
+                                  std::to_string(input.cols()) +
+                                  ") distinto de in_features (" +
+                                  std::to_string(in_features_) + ").");
     }
 
     TensorType out = matmul(input, weight_);

@@ -53,28 +53,28 @@ int main(int argc, char **argv) {
     A3 = myelin::activation_forward<float>(Z3, myelin::Activation::Sigmoid,
                                            myelin::kDefaultLeakyAlpha<float>);
 
-    const float tr_loss = myelin::loss_and_grad<float>(
-        ds.y_train, A3, myelin::Loss::MSE, dA3,
-        myelin::kDefaultHuberDelta<float>);
+    const float tr_loss =
+        myelin::loss_and_grad<float>(ds.y_train, A3, myelin::Loss::MSE, dA3,
+                                     myelin::kDefaultHuberDelta<float>);
 
     // --- Backward manual (regla de la cadena capa por capa) ---
-    dZ3 = myelin::activation_backward<float>(
-        Z3, A3, dA3, myelin::Activation::Sigmoid,
-        myelin::kDefaultLeakyAlpha<float>);
+    dZ3 = myelin::activation_backward<float>(Z3, A3, dA3,
+                                             myelin::Activation::Sigmoid,
+                                             myelin::kDefaultLeakyAlpha<float>);
     dW3 = A2.transpose() * dZ3;
     db3 = dZ3.colwise().sum();
     dA2 = dZ3 * W3.transpose();
 
-    dZ2 = myelin::activation_backward<float>(
-        Z2, A2, dA2, myelin::Activation::Sigmoid,
-        myelin::kDefaultLeakyAlpha<float>);
+    dZ2 = myelin::activation_backward<float>(Z2, A2, dA2,
+                                             myelin::Activation::Sigmoid,
+                                             myelin::kDefaultLeakyAlpha<float>);
     dW2 = A1.transpose() * dZ2;
     db2 = dZ2.colwise().sum();
     dA1 = dZ2 * W2.transpose();
 
-    dZ1 = myelin::activation_backward<float>(
-        Z1, A1, dA1, myelin::Activation::Sigmoid,
-        myelin::kDefaultLeakyAlpha<float>);
+    dZ1 = myelin::activation_backward<float>(Z1, A1, dA1,
+                                             myelin::Activation::Sigmoid,
+                                             myelin::kDefaultLeakyAlpha<float>);
     dW1 = ds.x_train.transpose() * dZ1;
     db1 = dZ1.colwise().sum();
 
@@ -86,8 +86,8 @@ int main(int argc, char **argv) {
     W3 -= kLr * dW3;
     b3 -= kLr * db3;
 
-    if (verbose &&
-        (epoch == 1 || epoch % 50 == 0 || epoch == myelin_prog::kDefaultEpochs)) {
+    if (verbose && (epoch == 1 || epoch % 50 == 0 ||
+                    epoch == myelin_prog::kDefaultEpochs)) {
       std::cout << "  Epoch " << std::setw(3) << epoch
                 << " | train_mse=" << std::fixed << std::setprecision(4)
                 << tr_loss << " | train_acc=" << std::setprecision(1)

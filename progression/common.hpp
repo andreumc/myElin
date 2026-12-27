@@ -32,11 +32,10 @@ template <typename Scalar> struct SpiralDatasetT {
 };
 
 template <typename Scalar>
-SpiralDatasetT<Scalar>
-make_spiral_dataset(Eigen::Index train_per_class = 120,
-                    Eigen::Index val_per_class = 100,
-                    double noise_std = 0.16,
-                    std::uint64_t seed = kDatasetSeed) {
+SpiralDatasetT<Scalar> make_spiral_dataset(Eigen::Index train_per_class = 120,
+                                           Eigen::Index val_per_class = 100,
+                                           double noise_std = 0.16,
+                                           std::uint64_t seed = kDatasetSeed) {
   constexpr double kTwoPi = 6.28318530717958647692;
 
   std::mt19937_64 rng(seed);
@@ -78,8 +77,7 @@ make_spiral_dataset(Eigen::Index train_per_class = 120,
 template <typename Scalar>
 myelin::MatrixT<Scalar> init_xavier_normal(Eigen::Index rows, Eigen::Index cols,
                                            std::mt19937_64 &rng) {
-  const double stddev =
-      std::sqrt(2.0 / static_cast<double>(rows + cols));
+  const double stddev = std::sqrt(2.0 / static_cast<double>(rows + cols));
   std::normal_distribution<double> dist(0.0, stddev);
   myelin::MatrixT<Scalar> mat(rows, cols);
   for (Eigen::Index r = 0; r < rows; ++r) {

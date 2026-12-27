@@ -200,7 +200,8 @@ void test_cosine_annealing_lr() {
     CosineAnnealingLRd sched(opt, 10, 0.01, 0, 0.0, false);
 
     sched.step(10);
-    check(approx(opt.learning_rate(), 0.01), "Cosine periódico t_max == eta_min");
+    check(approx(opt.learning_rate(), 0.01),
+          "Cosine periódico t_max == eta_min");
     sched.step(20);
     check(approx(opt.learning_rate(), 0.1),
           "Cosine periódico en 2*t_max debe volver a base_lr");
@@ -234,10 +235,7 @@ void test_cosine_annealing_lr() {
 
 void test_xor_training_with_cosine_warmup() {
   Matrixf mX(4, 2);
-  mX << 0.0f, 0.0f,
-        0.0f, 1.0f,
-        1.0f, 0.0f,
-        1.0f, 1.0f;
+  mX << 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f;
   Matrixf mY(4, 1);
   mY << 0.0f, 1.0f, 1.0f, 0.0f;
 

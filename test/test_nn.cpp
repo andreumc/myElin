@@ -56,8 +56,7 @@ void test_linear_layer() {
     check(lin.has_bias(), "Linear debe tener bias por defecto");
     check(lin.parameters().size() == 2,
           "Linear con bias debe exponer 2 tensores");
-    check(lin.num_parameters() == 16,
-          "num_parameters debe ser 3*4 + 4 = 16");
+    check(lin.num_parameters() == 16, "num_parameters debe ser 3*4 + 4 = 16");
     check(lin.weight().const_view().allFinite(), "Pesos deben ser finitos");
     check(lin.bias().const_view().isZero(), "Bias debe inicializarse a 0");
 
@@ -79,11 +78,9 @@ void test_linear_layer() {
     lin.bias().matrix() << 0.15, -0.25;
 
     Matrixd mX(2, 3);
-    mX <<  0.6, -0.4,  0.8,
-          -0.3,  0.9, -0.5;
+    mX << 0.6, -0.4, 0.8, -0.3, 0.9, -0.5;
     Matrixd mG(2, 2);
-    mG << 0.7, -1.1,
-         -0.5,  0.4;
+    mG << 0.7, -1.1, -0.5, 0.4;
 
     Tensord X = Tensord::from_matrix(mX, true);
     Tensord G = Tensord::from_matrix(mG, false);
@@ -135,8 +132,7 @@ void test_linear_layer() {
 
 void test_activation_modules() {
   Matrixd mZ(2, 3);
-  mZ << -1.2, 0.5, 1.4,
-         0.3, -0.7, 2.0;
+  mZ << -1.2, 0.5, 1.4, 0.3, -0.7, 2.0;
   Tensord z = Tensord::from_matrix(mZ, true);
 
   nn::ReLUd m_relu;
@@ -163,7 +159,8 @@ void test_activation_modules() {
 }
 
 void test_dropout_module() {
-  // 1) Estadística de inverted dropout + enmascaramiento de gradientes en train()
+  // 1) Estadística de inverted dropout + enmascaramiento de gradientes en
+  // train()
   {
     nn::manual_seed(777ULL);
     nn::Dropoutd drop(0.4);
@@ -261,11 +258,9 @@ void test_sequential_and_training() {
           "Sequential::eval() debe propagarse al Dropout interno");
 
     Matrixd mX(2, 3);
-    mX <<  0.5, -0.3,  0.7,
-          -0.6,  0.8, -0.2;
+    mX << 0.5, -0.3, 0.7, -0.6, 0.8, -0.2;
     Matrixd mY(2, 2);
-    mY << 1.0, 0.0,
-          0.0, 1.0;
+    mY << 1.0, 0.0, 0.0, 1.0;
 
     Tensord X = Tensord::from_matrix(mX, true);
     Tensord Y = Tensord::from_matrix(mY, false);
@@ -302,10 +297,7 @@ void test_sequential_and_training() {
   {
     nn::manual_seed(42ULL);
     Matrixf mX(4, 2);
-    mX << 0.0f, 0.0f,
-          0.0f, 1.0f,
-          1.0f, 0.0f,
-          1.0f, 1.0f;
+    mX << 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f;
     Matrixf mY(4, 1);
     mY << 0.0f, 1.0f, 1.0f, 0.0f;
 

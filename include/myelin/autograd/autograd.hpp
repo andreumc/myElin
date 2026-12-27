@@ -48,8 +48,7 @@ template <typename T> struct type_identity {
   using type = T;
 };
 
-template <typename T>
-using type_identity_t = typename type_identity<T>::type;
+template <typename T> using type_identity_t = typename type_identity<T>::type;
 
 template <typename Scalar>
 bool should_record_grad(const TensorT<Scalar> &a) noexcept {
@@ -439,10 +438,9 @@ TensorT<Scalar> operator*(Scalar s, const TensorT<Scalar> &a) {
 // --- Nodos fusionados de activaciones ---
 
 template <typename Scalar>
-TensorT<Scalar>
-activate(const TensorT<Scalar> &z, Activation act,
-         detail::type_identity_t<Scalar> leaky_alpha =
-             kDefaultLeakyAlpha<Scalar>) {
+TensorT<Scalar> activate(
+    const TensorT<Scalar> &z, Activation act,
+    detail::type_identity_t<Scalar> leaky_alpha = kDefaultLeakyAlpha<Scalar>) {
   detail::ensure_cpu_op(z, "autograd::activate");
 
   using Mat = MatrixT<Scalar>;
@@ -481,10 +479,9 @@ template <typename Scalar> TensorT<Scalar> relu(const TensorT<Scalar> &z) {
 }
 
 template <typename Scalar>
-TensorT<Scalar>
-leaky_relu(const TensorT<Scalar> &z,
-           detail::type_identity_t<Scalar> leaky_alpha =
-               kDefaultLeakyAlpha<Scalar>) {
+TensorT<Scalar> leaky_relu(
+    const TensorT<Scalar> &z,
+    detail::type_identity_t<Scalar> leaky_alpha = kDefaultLeakyAlpha<Scalar>) {
   return activate<Scalar>(z, Activation::LeakyReLU, leaky_alpha);
 }
 
@@ -503,11 +500,10 @@ template <typename Scalar> TensorT<Scalar> softmax(const TensorT<Scalar> &z) {
 // --- Nodos fusionados de pérdidas ---
 
 template <typename Scalar>
-TensorT<Scalar>
-compute_loss(const TensorT<Scalar> &y_true, const TensorT<Scalar> &y_pred,
-             Loss loss_type,
-             detail::type_identity_t<Scalar> huber_delta =
-                 kDefaultHuberDelta<Scalar>) {
+TensorT<Scalar> compute_loss(
+    const TensorT<Scalar> &y_true, const TensorT<Scalar> &y_pred,
+    Loss loss_type,
+    detail::type_identity_t<Scalar> huber_delta = kDefaultHuberDelta<Scalar>) {
   detail::ensure_same_device_cpu(y_true, y_pred, "autograd::compute_loss");
   if (y_true.requires_grad()) {
     throw std::invalid_argument(
@@ -524,21 +520,21 @@ compute_loss(const TensorT<Scalar> &y_true, const TensorT<Scalar> &y_pred,
                                       loss_type, d_pred, huber_delta);
 
     TensorT<Scalar> out = TensorT<Scalar>::from_matrix(std::move(res), false);
-    out.set_autograd(
-        detail::loss_op_name(loss_type), {y_pred.impl(), y_true.impl()},
-        [pred = y_pred,
-         grad_pred = std::move(d_pred)](const Mat &grad_out) mutable {
-          if (!pred.requires_grad()) {
-            return;
-          }
-          const Scalar scale = grad_out(0, 0);
-          if (scale == Scalar{1}) {
-            pred.accumulate_grad(grad_pred);
-          } else {
-            const Mat scaled = grad_pred * scale;
-            pred.accumulate_grad(scaled);
-          }
-        });
+    out.set_autograd(detail::loss_op_name(loss_type),
+                     {y_pred.impl(), y_true.impl()},
+                     [pred = y_pred, grad_pred = std::move(d_pred)](
+                         const Mat &grad_out) mutable {
+                       if (!pred.requires_grad()) {
+                         return;
+                       }
+                       const Scalar scale = grad_out(0, 0);
+                       if (scale == Scalar{1}) {
+                         pred.accumulate_grad(grad_pred);
+                       } else {
+                         const Mat scaled = grad_pred * scale;
+                         pred.accumulate_grad(scaled);
+                       }
+                     });
     return out;
   }
 

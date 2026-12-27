@@ -94,8 +94,8 @@ myelin_prog::MetricsRow run_precision(const std::string &label, bool verbose) {
     const Scalar loss = mlp.forward_and_backward(ds.x_train, ds.y_train);
     mlp.sgd_step(kLr);
 
-    if (verbose &&
-        (epoch == 1 || epoch % 50 == 0 || epoch == myelin_prog::kDefaultEpochs)) {
+    if (verbose && (epoch == 1 || epoch % 50 == 0 ||
+                    epoch == myelin_prog::kDefaultEpochs)) {
       std::cout << "  [" << label << "] Epoch " << std::setw(3) << epoch
                 << " | train_ce=" << std::fixed << std::setprecision(4) << loss
                 << " | train_acc=" << std::setprecision(1)
@@ -118,9 +118,12 @@ myelin_prog::MetricsRow run_precision(const std::string &label, bool verbose) {
       myelin::kDefaultHuberDelta<Scalar>));
 
   return myelin_prog::MetricsRow{
-      label, tr_loss, va_loss,
+      label,
+      tr_loss,
+      va_loss,
       myelin_prog::classification_accuracy(tr_logits, ds.y_train),
-      myelin_prog::classification_accuracy(va_logits, ds.y_val), elapsed_ms};
+      myelin_prog::classification_accuracy(va_logits, ds.y_val),
+      elapsed_ms};
 }
 
 } // namespace
@@ -131,8 +134,8 @@ int main(int argc, char **argv) {
       "Hito 02 (v1.1.0): precisión float/double, LeakyReLU, "
       "SoftmaxCrossEntropy fusionado y gradcheck.");
 
-  myelin_prog::print_banner(
-      "Hito 02 — Core v1.1.0 (float/double + LeakyReLU + SoftmaxCE + gradcheck)");
+  myelin_prog::print_banner("Hito 02 — Core v1.1.0 (float/double + LeakyReLU + "
+                            "SoftmaxCE + gradcheck)");
 
   // 1) Verificación numérica en double sobre un mini-MLP antes de entrenar
   {
@@ -143,23 +146,26 @@ int main(int argc, char **argv) {
 
     auto eval_loss = [&]() {
       const auto logits = tiny.forward(ds_d.x_train);
-      return myelin::loss_value<double>(
-          ds_d.y_train, logits, myelin::Loss::SoftmaxCrossEntropy,
-          myelin::kDefaultHuberDelta<double>);
+      return myelin::loss_value<double>(ds_d.y_train, logits,
+                                        myelin::Loss::SoftmaxCrossEntropy,
+                                        myelin::kDefaultHuberDelta<double>);
     };
 
-    const bool ok_w1 = myelin::check_gradient(tiny.W1, tiny.dW1, eval_loss).passed;
-    const bool ok_w2 = myelin::check_gradient(tiny.W2, tiny.dW2, eval_loss).passed;
-    const bool ok_w3 = myelin::check_gradient(tiny.W3, tiny.dW3, eval_loss).passed;
+    const bool ok_w1 =
+        myelin::check_gradient(tiny.W1, tiny.dW1, eval_loss).passed;
+    const bool ok_w2 =
+        myelin::check_gradient(tiny.W2, tiny.dW2, eval_loss).passed;
+    const bool ok_w3 =
+        myelin::check_gradient(tiny.W3, tiny.dW3, eval_loss).passed;
     std::cout << "\n  [v1.1.0] Gradcheck manual en double (W1/W2/W3): "
               << ((ok_w1 && ok_w2 && ok_w3) ? "PASS" : "FAIL") << '\n';
   }
 
   // 2) Entrenamiento comparando float32 vs float64 con backprop manual
-  const auto row_f = run_precision<float>("v1.1.0: Manual + LeakyReLU+CE (f32)",
-                                          verbose);
-  const auto row_d = run_precision<double>("v1.1.0: Manual + LeakyReLU+CE (f64)",
-                                           verbose);
+  const auto row_f =
+      run_precision<float>("v1.1.0: Manual + LeakyReLU+CE (f32)", verbose);
+  const auto row_d =
+      run_precision<double>("v1.1.0: Manual + LeakyReLU+CE (f64)", verbose);
 
   myelin_prog::print_table({row_f, row_d});
   return 0;

@@ -61,7 +61,8 @@ public:
 
       if (weight_decay_ != Scalar{0}) {
         if (decoupled_weight_decay_) {
-          // AdamW: decaimiento directo sobre los pesos antes del paso adaptativo
+          // AdamW: decaimiento directo sobre los pesos antes del paso
+          // adaptativo
           data *= (one - lr * weight_decay_);
         } else {
           // Adam clásico: regularización L2 acoplada al gradiente
@@ -77,12 +78,12 @@ public:
       }
 
       ++st.t;
-      const Scalar bc1 = static_cast<Scalar>(
-          1.0 -
-          std::pow(static_cast<double>(beta1_), static_cast<double>(st.t)));
-      const Scalar bc2 = static_cast<Scalar>(
-          1.0 -
-          std::pow(static_cast<double>(beta2_), static_cast<double>(st.t)));
+      const Scalar bc1 =
+          static_cast<Scalar>(1.0 - std::pow(static_cast<double>(beta1_),
+                                             static_cast<double>(st.t)));
+      const Scalar bc2 =
+          static_cast<Scalar>(1.0 - std::pow(static_cast<double>(beta2_),
+                                             static_cast<double>(st.t)));
 
       st.m = beta1_ * st.m + one_minus_b1 * grad;
       st.v.array() =
@@ -126,8 +127,7 @@ public:
   using TensorType = typename Base::TensorType;
   using ConfigType = AdamConfigT<Scalar>;
 
-  AdamWT(std::vector<TensorType> params,
-         Scalar lr = static_cast<Scalar>(0.001),
+  AdamWT(std::vector<TensorType> params, Scalar lr = static_cast<Scalar>(0.001),
          Scalar beta1 = static_cast<Scalar>(0.9),
          Scalar beta2 = static_cast<Scalar>(0.999),
          Scalar eps = ScalarTraits<Scalar>::adam_eps,

@@ -100,9 +100,10 @@ std::string export_dot(const TensorT<Scalar> &root,
     const Impl *node = ordered_nodes[i];
     const bool leaf = node->parents.empty();
     const std::string title =
-        leaf ? "Leaf"
-             : (node->op_name.empty() ? "Op"
-                                      : detail::escape_dot_label(node->op_name));
+        leaf
+            ? "Leaf"
+            : (node->op_name.empty() ? "Op"
+                                     : detail::escape_dot_label(node->op_name));
 
     oss << "  n" << i << " [label=\"" << title << "\\n[" << node->rows << "x"
         << node->cols << "]";

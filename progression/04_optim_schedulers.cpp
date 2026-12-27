@@ -13,10 +13,11 @@ namespace {
 
 enum class OptimMode { SGDBase, SGDNesterov, RMSprop, AdamWCosine };
 
-myelin_prog::MetricsRow run_optim_experiment(
-    const std::string &label, OptimMode mode,
-    const myelin::Tensorf &X_tr, const myelin::Tensorf &Y_tr,
-    const myelin::Tensorf &X_va, const myelin::Tensorf &Y_va, bool verbose) {
+myelin_prog::MetricsRow
+run_optim_experiment(const std::string &label, OptimMode mode,
+                     const myelin::Tensorf &X_tr, const myelin::Tensorf &Y_tr,
+                     const myelin::Tensorf &X_va, const myelin::Tensorf &Y_va,
+                     bool verbose) {
   namespace optim = myelin::optim;
 
   // Mismos pesos iniciales exactos para comparar solo el optimizador/scheduler
@@ -41,10 +42,10 @@ myelin_prog::MetricsRow run_optim_experiment(
   std::vector<myelin::Tensorf> params = {W1, b1, W2, b2, W3, b3};
 
   auto forward = [&](const myelin::Tensorf &X) {
-    myelin::Tensorf h1 =
-        myelin::leaky_relu(myelin::add_row_bias(myelin::matmul(X, W1), b1), 0.05f);
-    myelin::Tensorf h2 =
-        myelin::leaky_relu(myelin::add_row_bias(myelin::matmul(h1, W2), b2), 0.05f);
+    myelin::Tensorf h1 = myelin::leaky_relu(
+        myelin::add_row_bias(myelin::matmul(X, W1), b1), 0.05f);
+    myelin::Tensorf h2 = myelin::leaky_relu(
+        myelin::add_row_bias(myelin::matmul(h1, W2), b2), 0.05f);
     return myelin::add_row_bias(myelin::matmul(h2, W3), b3);
   };
 
@@ -94,8 +95,8 @@ myelin_prog::MetricsRow run_optim_experiment(
       sched->step();
     }
 
-    if (verbose &&
-        (epoch == 1 || epoch % 100 == 0 || epoch == myelin_prog::kDefaultEpochs)) {
+    if (verbose && (epoch == 1 || epoch % 100 == 0 ||
+                    epoch == myelin_prog::kDefaultEpochs)) {
       std::cout << "  [" << label << "] Epoch " << std::setw(3) << epoch
                 << " | lr=" << std::fixed << std::setprecision(4)
                 << opt->learning_rate() << " | train_ce=" << loss.item()
@@ -111,15 +112,18 @@ myelin_prog::MetricsRow run_optim_experiment(
   myelin::NoGradGuard ng;
   myelin::Tensorf tr_logits = forward(X_tr);
   myelin::Tensorf va_logits = forward(X_va);
-  const double tr_loss =
-      static_cast<double>(myelin::softmax_cross_entropy_loss(Y_tr, tr_logits).item());
-  const double va_loss =
-      static_cast<double>(myelin::softmax_cross_entropy_loss(Y_va, va_logits).item());
+  const double tr_loss = static_cast<double>(
+      myelin::softmax_cross_entropy_loss(Y_tr, tr_logits).item());
+  const double va_loss = static_cast<double>(
+      myelin::softmax_cross_entropy_loss(Y_va, va_logits).item());
 
   return myelin_prog::MetricsRow{
-      label, tr_loss, va_loss,
+      label,
+      tr_loss,
+      va_loss,
       myelin_prog::classification_accuracy(tr_logits, Y_tr),
-      myelin_prog::classification_accuracy(va_logits, Y_va), elapsed_ms};
+      myelin_prog::classification_accuracy(va_logits, Y_va),
+      elapsed_ms};
 }
 
 } // namespace
@@ -130,8 +134,8 @@ int main(int argc, char **argv) {
       "Hito 04: comparativa SGD vs Nesterov vs RMSprop vs AdamW + "
       "CosineAnnealingLR(warmup) + clip_grad_norm.");
 
-  myelin_prog::print_banner(
-      "Hito 04 — Optimizadores desacoplados, Gradient Clipping y LR Schedulers");
+  myelin_prog::print_banner("Hito 04 — Optimizadores desacoplados, Gradient "
+                            "Clipping y LR Schedulers");
 
   const auto ds_raw = myelin_prog::make_spiral_dataset<float>();
   myelin::Tensorf X_tr = myelin::Tensorf::from_matrix(ds_raw.x_train, false);

@@ -26,8 +26,13 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 - Capas modulares sobre _autograd_ en `myelin::nn`: `ModuleT`, `LinearT` (con
   `InitScheme` Xavier/He/Zeros y bias opcional), módulos de activación (`ReLU`,
   `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`), `DropoutT` invertido,
-  `SequentialT` (propagación de `train()`/`eval()`, deduplicación de parámetros
-  y `summary()`) y semilla determinista `myelin::nn::manual_seed`.
+  normalización fusionada (`BatchNorm1dT` con _running stats_ y corrección de
+  Bessel, y `LayerNormT`), `SequentialT` (propagación de `train()`/`eval()`,
+  deduplicación de parámetros y `summary()`) y semilla determinista
+  `myelin::nn::manual_seed`.
+- Pipeline de datos en `myelin::data`: `TensorDatasetT`, `train_val_split`
+  determinista y `DataLoaderT` con soporte _range-based for_, barajado por época,
+  `drop_last` y `reset_seed()`.
 - Precisión parametrizada con plantillas `float` (`Matrixf`, `SequentialModelf`)
   y `double` (`Matrixd`, `SequentialModeld`) en el mismo binario sobre matrices
   `RowMajor` de Eigen con instanciación explícita.
@@ -46,7 +51,7 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
 - Verificación numérica de gradientes en `double` por diferencias finitas
   centradas (`gradcheck.hpp`).
 - Compilación con CMake Presets (`debug`, `sanitize`, `release`, `bench`),
-  Ninja, soporte OpenMP opcional, suite de 11 tests en CTest, suite histórica
+  Ninja, soporte OpenMP opcional, suite de 12 tests en CTest, suite histórica
   ejecutable en `progression/` (`MYELIN_BUILD_PROGRESSION=ON`) e integración
   continua con GitHub Actions (`release` y `sanitize`).
 
@@ -73,12 +78,16 @@ myElin/
 │       │   ├── gradcheck.hpp       # Verificación numérica de gradientes (double)
 │       │   ├── losses.hpp          # Pérdidas de regresión y clasificación fusionada
 │       │   └── types.hpp           # Tipos RowMajor y traits float/double
+│       ├── data/
+│       │   ├── dataloader.hpp      # DataLoaderT (range-for, shuffle determinista, drop_last)
+│       │   └── dataset.hpp         # BatchT, DatasetT, TensorDatasetT y train_val_split
 │       ├── nn/
 │       │   ├── activations.hpp     # Módulos ReLU, LeakyReLU, Sigmoid, Tanh y Softmax
 │       │   ├── containers.hpp      # SequentialT (train/eval, deduplicación y summary)
 │       │   ├── dropout.hpp         # DropoutT invertido sobre autograd
 │       │   ├── linear.hpp          # LinearT con InitScheme (Xavier/He/Zeros) y bias opcional
 │       │   ├── module.hpp          # Clase base ModuleT y PRNG thread_local (manual_seed)
+│       │   ├── norm.hpp            # BatchNorm1dT (running stats + Bessel) y LayerNormT
 │       │   └── sequential.hpp      # Modelo secuencial legado parametrizado por precisión
 │       ├── optim/
 │       │   ├── adam.hpp            # Adam (L2 acoplado) y AdamW (weight decay desacoplado)
@@ -93,6 +102,7 @@ myElin/
 │   ├── 03_autograd_graph.cpp       # Hito 03: Tensor, autograd, NoGradGuard y export .dot
 │   ├── 04_optim_schedulers.cpp     # Hito 04: Nesterov, RMSprop, AdamW, clipping y CosineWarmup
 │   ├── 05_nn_modules.cpp           # Hito 05: nn::Sequential, Linear, Dropout y train/eval
+│   ├── 06_norm_and_dataloader.cpp  # Hito 06: BatchNorm1d, LayerNorm y DataLoader mini-batch
 │   ├── common.hpp                  # Dataset espiral 3-clases y utilidades de formato
 │   └── README.md                   # Guía de los hitos progresivos
 ├── src/
@@ -106,6 +116,7 @@ myElin/
 │   ├── test_gradcheck.cpp          # Tests de gradcheck y cadena MLP de 2 capas
 │   ├── test_losses.cpp             # Tests de pérdidas y variantes fusionadas
 │   ├── test_nn.cpp                 # Tests de Module, Linear, activaciones, Dropout y Sequential
+│   ├── test_norm_data.cpp          # Tests de BatchNorm1d, LayerNorm, TensorDataset y DataLoader
 │   ├── test_optim.cpp              # Tests de SGD, RMSprop, Adam/AdamW, clipping y XOR
 │   ├── test_precision.cpp          # Tests de precisión float/double y reproducibilidad
 │   ├── test_scheduler.cpp          # Tests de los 5 LR schedulers y reset/resume
@@ -178,7 +189,7 @@ myelin::Matrix preds = model.predict(X);
 
 ## Progresión histórica (`progression/`)
 
-La carpeta [progression/](progression/README.md) compila 5 ejecutables
+La carpeta [progression/](progression/README.md) compila 6 ejecutables
 (`MYELIN_BUILD_PROGRESSION=ON` por defecto, fuera de CTest) que resuelven el
 mismo problema de clasificación no lineal (espiral de 3 clases) usando solo las
 capacidades disponibles en cada hito de la librería:

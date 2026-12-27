@@ -170,8 +170,8 @@ void test_fused_activations_gradcheck() {
   mW << 0.7, -1.1, 0.3, -0.4, 0.9, 1.4;
 
   const Activation acts[] = {
-      Activation::ReLU,    Activation::LeakyReLU, Activation::Sigmoid,
-      Activation::Tanh,    Activation::Softmax,   Activation::Linear,
+      Activation::ReLU, Activation::LeakyReLU, Activation::Sigmoid,
+      Activation::Tanh, Activation::Softmax,   Activation::Linear,
   };
 
   constexpr double alpha = 0.15;
@@ -319,13 +319,15 @@ void test_fused_losses_gradcheck() {
       "compute_loss debe rechazar y_true con requires_grad=true");
 
   check_throws<std::invalid_argument>(
-      [&]() { (void)mse_loss(Tensord::zeros(0, 2, false),
-                             Tensord::zeros(0, 2, true)); },
+      [&]() {
+        (void)mse_loss(Tensord::zeros(0, 2, false), Tensord::zeros(0, 2, true));
+      },
       "compute_loss debe rechazar tensores vacíos");
 
   check_throws<std::invalid_argument>(
-      [&]() { (void)mse_loss(Tensord::ones(2, 3, false),
-                             Tensord::ones(3, 2, true)); },
+      [&]() {
+        (void)mse_loss(Tensord::ones(2, 3, false), Tensord::ones(3, 2, true));
+      },
       "compute_loss debe rechazar dimensiones incompatibles");
 
   check_throws<std::invalid_argument>(

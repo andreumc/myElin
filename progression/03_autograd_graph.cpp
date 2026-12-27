@@ -25,8 +25,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  myelin_prog::print_banner(
-      "Hito 03 — Motor de Autograd (grafo dinámico + NoGradGuard + export .dot)");
+  myelin_prog::print_banner("Hito 03 — Motor de Autograd (grafo dinámico + "
+                            "NoGradGuard + export .dot)");
 
   const auto ds_raw = myelin_prog::make_spiral_dataset<float>();
   myelin::Tensorf X_tr = myelin::Tensorf::from_matrix(ds_raw.x_train, false);
@@ -55,10 +55,10 @@ int main(int argc, char **argv) {
   std::vector<myelin::Tensorf> params = {W1, b1, W2, b2, W3, b3};
 
   auto forward = [&](const myelin::Tensorf &X) {
-    myelin::Tensorf h1 =
-        myelin::leaky_relu(myelin::add_row_bias(myelin::matmul(X, W1), b1), 0.05f);
-    myelin::Tensorf h2 =
-        myelin::leaky_relu(myelin::add_row_bias(myelin::matmul(h1, W2), b2), 0.05f);
+    myelin::Tensorf h1 = myelin::leaky_relu(
+        myelin::add_row_bias(myelin::matmul(X, W1), b1), 0.05f);
+    myelin::Tensorf h2 = myelin::leaky_relu(
+        myelin::add_row_bias(myelin::matmul(h1, W2), b2), 0.05f);
     return myelin::add_row_bias(myelin::matmul(h2, W3), b3);
   };
 
@@ -75,8 +75,7 @@ int main(int argc, char **argv) {
 
     if (epoch == 1 && !dot_path.empty()) {
       myelin::write_dot_file(loss, dot_path, "progression_03_autograd");
-      std::cout << "\n  Grafo computacional guardado en: " << dot_path
-                << "\n";
+      std::cout << "\n  Grafo computacional guardado en: " << dot_path << "\n";
     }
 
     // Ya no hay ni una sola ecuación de gradiente escrita a mano
@@ -88,8 +87,8 @@ int main(int argc, char **argv) {
       data -= kLr * p.const_grad();
     }
 
-    if (verbose &&
-        (epoch == 1 || epoch % 50 == 0 || epoch == myelin_prog::kDefaultEpochs)) {
+    if (verbose && (epoch == 1 || epoch % 50 == 0 ||
+                    epoch == myelin_prog::kDefaultEpochs)) {
       std::cout << "  Epoch " << std::setw(3) << epoch
                 << " | train_ce=" << std::fixed << std::setprecision(4)
                 << loss.item() << " | train_acc=" << std::setprecision(1)
@@ -105,10 +104,10 @@ int main(int argc, char **argv) {
   myelin::NoGradGuard ng;
   myelin::Tensorf tr_logits = forward(X_tr);
   myelin::Tensorf va_logits = forward(X_va);
-  const double tr_loss =
-      static_cast<double>(myelin::softmax_cross_entropy_loss(Y_tr, tr_logits).item());
-  const double va_loss =
-      static_cast<double>(myelin::softmax_cross_entropy_loss(Y_va, va_logits).item());
+  const double tr_loss = static_cast<double>(
+      myelin::softmax_cross_entropy_loss(Y_tr, tr_logits).item());
+  const double va_loss = static_cast<double>(
+      myelin::softmax_cross_entropy_loss(Y_va, va_logits).item());
 
   myelin_prog::print_table(
       {{"Autograd + NoGradGuard + SGD manual", tr_loss, va_loss,

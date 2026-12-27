@@ -16,16 +16,14 @@ constexpr double kPi = 3.141592653589793238462643383279502884;
 template <typename Scalar>
 void validate_non_negative(Scalar value, const char *name) {
   if (!std::isfinite(value) || value < Scalar{0}) {
-    throw std::invalid_argument(std::string(name) +
-                                " debe ser finito y >= 0.");
+    throw std::invalid_argument(std::string(name) + " debe ser finito y >= 0.");
   }
 }
 
 template <typename Scalar>
 void validate_positive(Scalar value, const char *name) {
   if (!std::isfinite(value) || value <= Scalar{0}) {
-    throw std::invalid_argument(std::string(name) +
-                                " debe ser finito y > 0.");
+    throw std::invalid_argument(std::string(name) + " debe ser finito y > 0.");
   }
 }
 
@@ -92,7 +90,8 @@ protected:
   std::size_t last_step_ = 0;
 };
 
-// Mantiene base_lr * factor durante total_iters pasos (o siempre si total_iters == 0)
+// Mantiene base_lr * factor durante total_iters pasos (o siempre si total_iters
+// == 0)
 template <typename Scalar> class ConstantLRT : public LRSchedulerT<Scalar> {
 public:
   using Base = LRSchedulerT<Scalar>;
@@ -185,9 +184,9 @@ private:
   Scalar gamma_;
 };
 
-// Calentamiento lineal desde start_factor * base_lr hasta base_lr en warmup_steps pasos
-template <typename Scalar>
-class LinearWarmupLRT : public LRSchedulerT<Scalar> {
+// Calentamiento lineal desde start_factor * base_lr hasta base_lr en
+// warmup_steps pasos
+template <typename Scalar> class LinearWarmupLRT : public LRSchedulerT<Scalar> {
 public:
   using Base = LRSchedulerT<Scalar>;
   using OptimizerType = typename Base::OptimizerType;
@@ -197,8 +196,7 @@ public:
       : Base(optimizer), warmup_steps_(warmup_steps),
         start_factor_(start_factor) {
     if (warmup_steps_ == 0) {
-      throw std::invalid_argument(
-          "LinearWarmupLR: warmup_steps debe ser > 0.");
+      throw std::invalid_argument("LinearWarmupLR: warmup_steps debe ser > 0.");
     }
     scheduler_detail::validate_unit_closed(start_factor_,
                                            "LinearWarmupLR: start_factor");
@@ -289,7 +287,8 @@ protected:
 
     const double progress =
         static_cast<double>(decay_idx) / static_cast<double>(decay_steps);
-    const double cosine = 0.5 * (1.0 + std::cos(scheduler_detail::kPi * progress));
+    const double cosine =
+        0.5 * (1.0 + std::cos(scheduler_detail::kPi * progress));
     const double base = static_cast<double>(this->base_lr_);
     const double min_lr = static_cast<double>(eta_min_);
     return static_cast<Scalar>(min_lr + (base - min_lr) * cosine);

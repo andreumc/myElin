@@ -8,13 +8,14 @@ hasta ese punto del historial Git.
 
 ## Hitos disponibles
 
-| Ejecutable | Hito / Commits | Qué desbloquea respecto al anterior |
-| :--- | :--- | :--- |
-| `prog_01_v1_manual_sgd` | `v1.0.0` (`a1e9e5a` → `ae19c5b`) | Matrices `float32`, `Sigmoid`, `MSE`, regla de la cadena y SGD escritos a mano. |
-| `prog_02_core_precision_losses` | `v1.1.0` (`86f1114` → `c6a55a3`) | Precisión `float`/`double`, `LeakyReLU` + He, `SoftmaxCrossEntropy` fusionada y `gradcheck`. |
-| `prog_03_autograd_graph` | Autograd (`1bd429a` → `3f79fa0`) | `Tensor`, grafo dinámico, `backward()` automático, `NoGradGuard` y exportación `.dot`. |
-| `prog_04_optim_schedulers` | Optim (`bf9fb01` → `38dd633`) | `SGD(Nesterov)`, `RMSprop`, `AdamW`, `clip_grad_norm` y `CosineAnnealingLR` con *warmup*. |
-| `prog_05_nn_modules` | Commit 11 | `nn::Sequential`, `nn::Linear`, activaciones como módulos, `nn::Dropout` y `train()`/`eval()`. |
+| Ejecutable                      | Hito / Commits                   | Qué desbloquea respecto al anterior                                                            |
+| :------------------------------ | :------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `prog_01_v1_manual_sgd`         | `v1.0.0` (`a1e9e5a` → `ae19c5b`) | Matrices `float32`, `Sigmoid`, `MSE`, regla de la cadena y SGD escritos a mano.                |
+| `prog_02_core_precision_losses` | `v1.1.0` (`86f1114` → `c6a55a3`) | Precisión `float`/`double`, `LeakyReLU` + He, `SoftmaxCrossEntropy` fusionada y `gradcheck`.   |
+| `prog_03_autograd_graph`        | Autograd (`1bd429a` → `3f79fa0`) | `Tensor`, grafo dinámico, `backward()` automático, `NoGradGuard` y exportación `.dot`.         |
+| `prog_04_optim_schedulers`      | Optim (`bf9fb01` → `38dd633`)    | `SGD(Nesterov)`, `RMSprop`, `AdamW`, `clip_grad_norm` y `CosineAnnealingLR` con _warmup_.      |
+| `prog_05_nn_modules`            | Commit 11                        | `nn::Sequential`, `nn::Linear`, activaciones como módulos, `nn::Dropout` y `train()`/`eval()`. |
+| `prog_06_norm_and_dataloader`   | Commit 12                        | `nn::BatchNorm1d`, `nn::LayerNorm`, `data::TensorDataset`, `data::DataLoader` con *mini-batches* y prueba de estrés con escalas dispares. |
 
 ## Cómo ejecutarlos
 
