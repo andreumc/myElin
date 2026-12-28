@@ -168,6 +168,14 @@ if(MYELIN_BUILD_TESTS)
   target_link_libraries(test_trainer PRIVATE myelin::myelin)
   target_compile_options(test_trainer PRIVATE ${MYELIN_WARNINGS})
   add_test(NAME test_trainer COMMAND test_trainer)
+
+  add_executable(test_pytorch_parity test/test_pytorch_parity.cpp)
+  target_link_libraries(test_pytorch_parity PRIVATE myelin::myelin)
+  target_compile_options(test_pytorch_parity PRIVATE ${MYELIN_WARNINGS})
+  target_compile_definitions(test_pytorch_parity PRIVATE
+      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  )
+  add_test(NAME test_pytorch_parity COMMAND test_pytorch_parity)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)

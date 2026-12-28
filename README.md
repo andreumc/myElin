@@ -59,9 +59,10 @@ reservando los modelos clásicos de aprendizaje automático para la rama en C
   `.topRows()` para reutilizar buffers sin reiniciar el estado de Adam en lotes
   incompletos.
 - Verificación numérica de gradientes en `double` por diferencias finitas
-  centradas (`gradcheck.hpp`).
+  centradas (`gradcheck.hpp`) y validación cruzada numérica en `float64` frente
+  a PyTorch (`test_pytorch_parity.cpp` con fixture determinista versionado).
 - Compilación con CMake Presets (`debug`, `sanitize`, `release`, `bench`),
-  Ninja, soporte OpenMP opcional, suite de 14 tests en CTest, suite histórica
+  Ninja, soporte OpenMP opcional, suite de 15 tests en CTest, suite histórica
   ejecutable en `progression/` (`MYELIN_BUILD_PROGRESSION=ON`) e integración
   continua con GitHub Actions (`release` y `sanitize`).
 
@@ -121,11 +122,15 @@ myElin/
 │   ├── 07_trainer_pipeline.cpp     # Hito 07: CSV, StandardScaler, Trainer, EarlyStopping y Report
 │   ├── common.hpp                  # Dataset espiral 3-clases y utilidades de formato
 │   └── README.md                   # Guía de los hitos progresivos
+├── scripts/
+│   └── generate_pytorch_reference.py # Generador determinista de referencia PyTorch (float64)
 ├── src/
 │   ├── nn/
 │   │   └── sequential.cpp          # Implementación e instanciación explícita float/double
 │   └── main.cpp                    # Ejemplo mínimo ejecutable (XOR)
 ├── test/
+│   ├── fixtures/
+│   │   └── pytorch_reference.txt   # Fixture numérico de referencia en float64 (PyTorch)
 │   ├── test_activations.cpp        # Tests de activaciones y estabilidad numérica
 │   ├── test_autograd_graph.cpp     # Tests de nodos fusionados, NoGradGuard y export .dot
 │   ├── test_autograd_ops.cpp       # Tests de operadores básicos y grafo dinámico
@@ -136,6 +141,7 @@ myElin/
 │   ├── test_norm_data.cpp          # Tests de BatchNorm1d, LayerNorm, TensorDataset y DataLoader
 │   ├── test_optim.cpp              # Tests de SGD, RMSprop, Adam/AdamW, clipping y XOR
 │   ├── test_precision.cpp          # Tests de precisión float/double y reproducibilidad
+│   ├── test_pytorch_parity.cpp     # Validación cruzada numérica en double frente a PyTorch
 │   ├── test_scheduler.cpp          # Tests de los 5 LR schedulers y reset/resume
 │   ├── test_smoke.cpp              # Tests automáticos (mini-batch, XOR, validaciones)
 │   ├── test_tensor.cpp             # Tests de Tensor, vistas externas y gradientes
@@ -183,6 +189,15 @@ Para exponer `compile_commands.json` a `clangd` en la raíz del repositorio:
 ```sh
 ln -sf build/release/compile_commands.json compile_commands.json
 ```
+
+> **Paridad numérica con PyTorch:** el fixture de referencia en `float64` ya viene
+> versionado en `test/fixtures/pytorch_reference.txt`, por lo que `test_pytorch_parity`
+> se ejecuta en CTest y en CI sin necesidad de instalar Python ni PyTorch. Si se
+> desea regenerarlo localmente con PyTorch instalado:
+>
+> ```sh
+> python3 scripts/generate_pytorch_reference.py
+> ```
 
 ## Uso rápido
 
