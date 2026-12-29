@@ -31,9 +31,6 @@ public:
   }
 
   TensorType forward(const TensorType& input) override {
-    if (!input.is_cpu()) {
-      throw std::runtime_error("nn::Linear::forward: el tensor de entrada debe estar en CPU.");
-    }
     if (input.cols() != in_features_) {
       throw std::invalid_argument("nn::Linear::forward: número de columnas (" + std::to_string(input.cols()) +
                                   ") distinto de in_features (" + std::to_string(in_features_) + ").");

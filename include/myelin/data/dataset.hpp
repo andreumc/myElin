@@ -59,9 +59,6 @@ public:
   }
 
   TensorDatasetT(const TensorType& inputs, const TensorType& targets) {
-    if (!inputs.is_cpu() || !targets.is_cpu()) {
-      throw std::runtime_error("data::TensorDataset: los tensores deben estar en CPU.");
-    }
     if (inputs.rows() != targets.rows()) {
       throw std::invalid_argument("data::TensorDataset: inputs y targets deben tener el mismo número "
                                   "de filas.");

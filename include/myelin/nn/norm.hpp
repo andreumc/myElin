@@ -64,9 +64,6 @@ public:
   }
 
   TensorType forward(const TensorType& input) override {
-    if (!input.is_cpu()) {
-      throw std::runtime_error("nn::BatchNorm1d::forward: el tensor de entrada debe estar en CPU.");
-    }
     if (input.cols() != num_features_) {
       throw std::invalid_argument("nn::BatchNorm1d::forward: número de columnas (" + std::to_string(input.cols()) +
                                   ") distinto de num_features (" + std::to_string(num_features_) + ").");
@@ -315,9 +312,6 @@ public:
   }
 
   TensorType forward(const TensorType& input) override {
-    if (!input.is_cpu()) {
-      throw std::runtime_error("nn::LayerNorm::forward: el tensor de entrada debe estar en CPU.");
-    }
     if (input.cols() != num_features_) {
       throw std::invalid_argument("nn::LayerNorm::forward: número de columnas (" + std::to_string(input.cols()) +
                                   ") distinto de num_features (" + std::to_string(num_features_) + ").");

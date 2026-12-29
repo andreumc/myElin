@@ -222,23 +222,6 @@ private:
   double m2_reg_ = 0.0;
 };
 
-template <typename Scalar>
-class TrainModeGuard {
-public:
-  TrainModeGuard(ModuleT<Scalar>& model, bool target_mode) : model_(model), prev_(model.is_training()) {
-    model_.train(target_mode);
-  }
-
-  ~TrainModeGuard() { model_.train(prev_); }
-
-  TrainModeGuard(const TrainModeGuard&) = delete;
-  TrainModeGuard& operator=(const TrainModeGuard&) = delete;
-
-private:
-  ModuleT<Scalar>& model_;
-  bool prev_;
-};
-
 } // namespace trainer_detail
 
 // Bucle de entrenamiento y validación de alto nivel sobre myelin::nn
@@ -306,7 +289,7 @@ public:
     const std::size_t eff_bs = (batch_size == 0) ? dataset.size() : batch_size;
     data::DataLoaderT<Scalar> loader(dataset, eff_bs, false, false);
 
-    trainer_detail::TrainModeGuard<Scalar> eval_guard(model_, false);
+    EvalGuard<Scalar> eval_guard(model_);
     NoGradGuard no_grad;
 
     double loss_sum = 0.0;
@@ -327,7 +310,7 @@ public:
   }
 
   TensorType predict(const TensorType& inputs) {
-    trainer_detail::TrainModeGuard<Scalar> eval_guard(model_, false);
+    EvalGuard<Scalar> eval_guard(model_);
     NoGradGuard no_grad;
     return model_.forward(inputs);
   }

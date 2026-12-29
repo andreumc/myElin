@@ -1,25 +1,27 @@
 #pragma once
 
 #include <Eigen/Dense>
+#include <concepts>
 #include <type_traits>
 
 namespace myelin {
 
 template <typename Scalar>
-inline constexpr bool is_supported_scalar_v = std::is_same_v<Scalar, float> || std::is_same_v<Scalar, double>;
+inline constexpr bool is_supported_scalar_v =
+    std::is_same_v<Scalar, float> || std::is_same_v<Scalar, double>;
 
-template <typename Scalar>
-struct ScalarTraits;
+template <typename T>
+concept FloatingScalar = is_supported_scalar_v<T>;
 
-template <>
-struct ScalarTraits<float> {
+template <typename Scalar> struct ScalarTraits;
+
+template <> struct ScalarTraits<float> {
   static constexpr float bce_eps = 1e-6f;
   static constexpr float adam_eps = 1e-8f;
   static constexpr float gradcheck_eps = 1e-3f;
 };
 
-template <>
-struct ScalarTraits<double> {
+template <> struct ScalarTraits<double> {
   static constexpr double bce_eps = 1e-12;
   static constexpr double adam_eps = 1e-8;
   static constexpr double gradcheck_eps = 1e-6;
@@ -27,7 +29,8 @@ struct ScalarTraits<double> {
 
 // RowMajor para compatibilidad directa con buffers tipo C / NumPy
 template <typename Scalar>
-using MatrixT = Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
+using MatrixT =
+    Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 
 template <typename Scalar>
 using RowVectorT = Eigen::Matrix<Scalar, 1, Eigen::Dynamic, Eigen::RowMajor>;

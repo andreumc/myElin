@@ -19,7 +19,6 @@
 #include <myelin/nn/linear.hpp>
 #include <myelin/nn/module.hpp>
 #include <myelin/nn/norm.hpp>
-#include <myelin/nn/sequential.hpp>
 #include <myelin/nn/trainer.hpp>
 #include <myelin/optim/adam.hpp>
 #include <myelin/optim/optimizer.hpp>

@@ -4,30 +4,28 @@
 
 #include <myelin/myelin.hpp>
 
-using myelin::Activation;
 using myelin::Loss;
 using myelin::Matrix;
-using myelin::Optimizer;
-using myelin::SequentialModel;
-using myelin::TrainingConfig;
+namespace data = myelin::data;
+namespace nn = myelin::nn;
+namespace optim = myelin::optim;
 
 namespace {
 
 int g_failures = 0;
 
-void check(bool cond, const char* msg) {
+void check(bool cond, const char *msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
     ++g_failures;
   }
 }
 
-template <typename Fn>
-void check_throws_invalid_arg(Fn&& fn, const char* msg) {
+template <typename Fn> void check_throws_invalid_arg(Fn &&fn, const char *msg) {
   bool caught = false;
   try {
     fn();
-  } catch (const std::invalid_argument&) {
+  } catch (const std::invalid_argument &) {
     caught = true;
   } catch (...) {
     caught = false;
@@ -47,21 +45,23 @@ void test_adam_minibatch_remainder() {
     y(i, 0) = 2.0f * x1 - 3.0f * x2 + 1.0f;
   }
 
-  SequentialModel model;
-  model.add_layer(2, 1, Activation::Linear);
+  nn::manual_seed(42ULL);
+  nn::Sequential model;
+  model.emplace<nn::Linear>(2, 1, true, nn::InitScheme::XavierUniform);
 
-  TrainingConfig cfg;
-  cfg.loss = Loss::MSE;
-  cfg.optimizer = Optimizer::Adam;
-  cfg.learning_rate = 0.02f;
+  optim::Adam opt(model.parameters(), 0.02f);
+  nn::Trainer trainer(model, opt, Loss::MSE);
+
+  data::TensorDataset ds(X, y);
+  nn::FitConfig cfg;
   cfg.epochs = 800;
   cfg.batch_size = 3;
-  cfg.seed = 42;
+  cfg.seed = 42ULL;
   cfg.verbose = false;
 
-  model.fit(X, y, cfg);
+  trainer.fit(ds, cfg);
 
-  const Matrix preds = model.predict(X);
+  const Matrix preds = trainer.predict(X);
   const float mse = (preds - y).squaredNorm() / static_cast<float>(y.size());
   check(std::isfinite(mse), "MSE debe ser finito con Adam y resto de batch");
   check(mse < 1e-2f, "Regresión lineal con Adam mini-batch debe converger");
@@ -74,73 +74,88 @@ void test_xor_minibatch_and_fullbatch() {
   Matrix y(4, 1);
   y << 0.0f, 1.0f, 1.0f, 0.0f;
 
-  // batch_size = 3 fuerza resto de 1 muestra por época
-  SequentialModel model_mb;
-  model_mb.add_layer(2, 8, Activation::ReLU);
-  model_mb.add_layer(8, 1, Activation::Sigmoid);
+  data::TensorDataset ds(X, y);
 
-  TrainingConfig cfg;
-  cfg.loss = Loss::BinaryCrossEntropy;
-  cfg.optimizer = Optimizer::Adam;
-  cfg.learning_rate = 0.03f;
-  cfg.epochs = 600;
+  // batch_size = 3 fuerza resto de 1 muestra por época
+  nn::manual_seed(42ULL);
+  nn::Sequential model_mb;
+  model_mb.emplace<nn::Linear>(2, 8, true, nn::InitScheme::XavierUniform)
+      .emplace<nn::Tanh>()
+      .emplace<nn::Linear>(8, 1, true, nn::InitScheme::XavierUniform);
+
+  optim::Adam opt_mb(model_mb.parameters(), 0.03f);
+  nn::Trainer trainer_mb(model_mb, opt_mb, Loss::BCEWithLogits);
+
+  nn::FitConfig cfg;
+  cfg.epochs = 400;
   cfg.batch_size = 3;
-  cfg.seed = 42;
+  cfg.seed = 42ULL;
   cfg.verbose = false;
 
-  model_mb.fit(X, y, cfg);
-  const Matrix preds_mb = model_mb.predict(X);
+  trainer_mb.fit(ds, cfg);
+  const Matrix preds_mb = trainer_mb.predict(X);
   for (Eigen::Index i = 0; i < 4; ++i) {
-    const bool pred_cls = preds_mb(i, 0) > 0.5f;
+    const bool pred_cls = preds_mb(i, 0) > 0.0f;
     const bool true_cls = y(i, 0) > 0.5f;
     check(std::isfinite(preds_mb(i, 0)), "Predicción XOR mini-batch finita");
     check(pred_cls == true_cls, "Clasificación XOR mini-batch correcta");
   }
 
   // Segundo modelo independiente (full-batch)
-  SequentialModel model_fb;
-  model_fb.add_layer(2, 8, Activation::ReLU);
-  model_fb.add_layer(8, 1, Activation::Sigmoid);
+  nn::manual_seed(42ULL);
+  nn::Sequential model_fb;
+  model_fb.emplace<nn::Linear>(2, 8, true, nn::InitScheme::XavierUniform)
+      .emplace<nn::Tanh>()
+      .emplace<nn::Linear>(8, 1, true, nn::InitScheme::XavierUniform);
+
+  optim::Adam opt_fb(model_fb.parameters(), 0.03f);
+  nn::Trainer trainer_fb(model_fb, opt_fb, Loss::BCEWithLogits);
+
   cfg.batch_size = 0;
-  model_fb.fit(X, y, cfg);
-  const Matrix preds_fb = model_fb.predict(X);
+  trainer_fb.fit(ds, cfg);
+  const Matrix preds_fb = trainer_fb.predict(X);
   for (Eigen::Index i = 0; i < 4; ++i) {
-    const bool pred_cls = preds_fb(i, 0) > 0.5f;
+    const bool pred_cls = preds_fb(i, 0) > 0.0f;
     const bool true_cls = y(i, 0) > 0.5f;
     check(pred_cls == true_cls, "Clasificación XOR full-batch correcta");
   }
 }
 
 void test_validations() {
-  SequentialModel model;
-  model.add_layer(2, 1, Activation::Linear);
+  nn::Sequential model;
+  model.emplace<nn::Linear>(2, 1, true, nn::InitScheme::XavierUniform);
+
+  optim::Adam opt(model.parameters(), 0.01f);
+  nn::Trainer trainer(model, opt, Loss::MSE);
 
   Matrix X(2, 2);
   X << 0.0f, 1.0f, 1.0f, 0.0f;
   Matrix y(2, 1);
   y << 1.0f, 2.0f;
+  data::TensorDataset ds(X, y);
 
-  TrainingConfig cfg;
+  nn::FitConfig cfg;
   cfg.verbose = false;
   cfg.epochs = 0;
-  check_throws_invalid_arg([&]() { model.fit(X, y, cfg); }, "epochs == 0 debe lanzar invalid_argument");
-
-  cfg.epochs = 10;
-  cfg.learning_rate = 0.0f;
-  check_throws_invalid_arg([&]() { model.fit(X, y, cfg); }, "learning_rate <= 0 debe lanzar invalid_argument");
+  check_throws_invalid_arg([&]() { (void)trainer.fit(ds, cfg); },
+                           "epochs == 0 debe lanzar invalid_argument");
 
   Matrix empty_X(0, 2);
   Matrix empty_y(0, 1);
-  cfg.learning_rate = 0.01f;
-  check_throws_invalid_arg([&]() { model.fit(empty_X, empty_y, cfg); }, "X vacío en fit debe lanzar invalid_argument");
+  data::TensorDataset empty_ds(empty_X, empty_y);
+  cfg.epochs = 10;
+  check_throws_invalid_arg([&]() { (void)trainer.fit(empty_ds, cfg); },
+                           "Dataset vacío en fit debe lanzar invalid_argument");
 
-  model.fit(X, y, cfg);
+  trainer.fit(ds, cfg);
   Matrix bad_X(2, 3);
   bad_X.setZero();
-  check_throws_invalid_arg([&]() { (void)model.predict(bad_X); }, "X con columnas inválidas en predict debe lanzar");
+  check_throws_invalid_arg([&]() { (void)trainer.predict(bad_X); },
+                           "X con columnas inválidas en predict debe lanzar");
 
-  const Matrix empty_pred = model.predict(empty_X);
-  check(empty_pred.rows() == 0 && empty_pred.cols() == 1, "predict con 0 filas debe devolver matriz (0, out_dim)");
+  const Matrix empty_pred = trainer.predict(empty_X);
+  check(empty_pred.rows() == 0 && empty_pred.cols() == 1,
+        "predict con 0 filas debe devolver matriz (0, out_dim)");
 }
 
 } // namespace

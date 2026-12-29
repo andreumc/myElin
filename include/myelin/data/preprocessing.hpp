@@ -61,10 +61,6 @@ argmax_rows(const Eigen::MatrixBase<Derived> &scores) {
 
 template <typename Scalar>
 std::vector<Eigen::Index> argmax_rows(const TensorT<Scalar> &scores) {
-  if (!scores.is_cpu()) {
-    throw std::runtime_error(
-        "data::argmax_rows: el tensor debe estar en CPU.");
-  }
   return argmax_rows(scores.const_view());
 }
 
@@ -125,10 +121,6 @@ public:
   }
 
   StandardScalerT &fit(const TensorType &X) {
-    if (!X.is_cpu()) {
-      throw std::runtime_error(
-          "data::StandardScaler::fit: el tensor debe estar en CPU.");
-    }
     MatrixType tmp(X.rows(), X.cols());
     if (!X.empty()) {
       tmp = X.const_view();
@@ -150,10 +142,6 @@ public:
   }
 
   TensorType transform(const TensorType &X) const {
-    if (!X.is_cpu()) {
-      throw std::runtime_error(
-          "data::StandardScaler::transform: el tensor debe estar en CPU.");
-    }
     MatrixType tmp(X.rows(), X.cols());
     if (!X.empty()) {
       tmp = X.const_view();
@@ -270,10 +258,6 @@ public:
   }
 
   MinMaxScalerT &fit(const TensorType &X) {
-    if (!X.is_cpu()) {
-      throw std::runtime_error(
-          "data::MinMaxScaler::fit: el tensor debe estar en CPU.");
-    }
     MatrixType tmp(X.rows(), X.cols());
     if (!X.empty()) {
       tmp = X.const_view();
@@ -308,10 +292,6 @@ public:
   }
 
   TensorType transform(const TensorType &X) const {
-    if (!X.is_cpu()) {
-      throw std::runtime_error(
-          "data::MinMaxScaler::transform: el tensor debe estar en CPU.");
-    }
     MatrixType tmp(X.rows(), X.cols());
     if (!X.empty()) {
       tmp = X.const_view();

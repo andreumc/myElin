@@ -27,10 +27,6 @@ public:
   }
 
   TensorType forward(const TensorType& input) override {
-    if (!input.is_cpu()) {
-      throw std::runtime_error("nn::Dropout::forward: el tensor de entrada debe estar en CPU.");
-    }
-
     if (!this->is_training() || p_ == Scalar{0} || input.empty()) {
       return input;
     }

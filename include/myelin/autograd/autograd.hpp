@@ -15,23 +15,6 @@ namespace myelin {
 namespace detail {
 
 template <typename Scalar>
-void ensure_cpu_op(const TensorT<Scalar>& t, const char* op_name) {
-  if (!t.is_cpu()) {
-    throw std::runtime_error(std::string(op_name) + ": backend no soportado para el dispositivo " +
-                             device_name(t.device()) + ".");
-  }
-}
-
-template <typename Scalar>
-void ensure_same_device_cpu(const TensorT<Scalar>& a, const TensorT<Scalar>& b, const char* op_name) {
-  if (a.device() != b.device()) {
-    throw std::invalid_argument(std::string(op_name) + ": los tensores están en dispositivos distintos (" +
-                                device_name(a.device()) + " vs " + device_name(b.device()) + ").");
-  }
-  ensure_cpu_op(a, op_name);
-}
-
-template <typename Scalar>
 void ensure_same_shape(const TensorT<Scalar>& a, const TensorT<Scalar>& b, const char* op_name) {
   if (!a.same_shape(b)) {
     throw std::invalid_argument(std::string(op_name) + ": dimensiones incompatibles.");
@@ -96,7 +79,6 @@ inline const char* loss_op_name(Loss loss_type) {
 
 template <typename Scalar>
 TensorT<Scalar> add(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
-  detail::ensure_same_device_cpu(a, b, "autograd::add");
   detail::ensure_same_shape(a, b, "autograd::add");
 
   using Mat = MatrixT<Scalar>;
@@ -121,7 +103,6 @@ TensorT<Scalar> add(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
 
 template <typename Scalar>
 TensorT<Scalar> sub(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
-  detail::ensure_same_device_cpu(a, b, "autograd::sub");
   detail::ensure_same_shape(a, b, "autograd::sub");
 
   using Mat = MatrixT<Scalar>;
@@ -150,8 +131,6 @@ TensorT<Scalar> sub(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
 
 template <typename Scalar>
 TensorT<Scalar> neg(const TensorT<Scalar>& a) {
-  detail::ensure_cpu_op(a, "autograd::neg");
-
   using Mat = MatrixT<Scalar>;
   Mat res(a.rows(), a.cols());
   if (!a.empty()) {
@@ -176,7 +155,6 @@ TensorT<Scalar> neg(const TensorT<Scalar>& a) {
 
 template <typename Scalar>
 TensorT<Scalar> mul(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
-  detail::ensure_same_device_cpu(a, b, "autograd::mul");
   detail::ensure_same_shape(a, b, "autograd::mul");
 
   using Mat = MatrixT<Scalar>;
@@ -209,8 +187,6 @@ TensorT<Scalar> mul(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
 
 template <typename Scalar>
 TensorT<Scalar> mul_scalar(const TensorT<Scalar>& a, Scalar s) {
-  detail::ensure_cpu_op(a, "autograd::mul_scalar");
-
   using Mat = MatrixT<Scalar>;
   Mat res(a.rows(), a.cols());
   if (!a.empty()) {
@@ -235,7 +211,6 @@ TensorT<Scalar> mul_scalar(const TensorT<Scalar>& a, Scalar s) {
 
 template <typename Scalar>
 TensorT<Scalar> matmul(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
-  detail::ensure_same_device_cpu(a, b, "autograd::matmul");
   if (a.cols() != b.rows()) {
     throw std::invalid_argument("autograd::matmul: dimensiones incompatibles (a.cols() != b.rows()).");
   }
@@ -282,8 +257,6 @@ TensorT<Scalar> matmul(const TensorT<Scalar>& a, const TensorT<Scalar>& b) {
 
 template <typename Scalar>
 TensorT<Scalar> transpose(const TensorT<Scalar>& a) {
-  detail::ensure_cpu_op(a, "autograd::transpose");
-
   using Mat = MatrixT<Scalar>;
   Mat res(a.cols(), a.rows());
   if (!a.empty()) {
@@ -309,7 +282,6 @@ TensorT<Scalar> transpose(const TensorT<Scalar>& a) {
 // Suma de sesgo por filas: a (N, C) + bias (1, C) -> (N, C)
 template <typename Scalar>
 TensorT<Scalar> add_row_bias(const TensorT<Scalar>& a, const TensorT<Scalar>& bias) {
-  detail::ensure_same_device_cpu(a, bias, "autograd::add_row_bias");
   if (bias.rows() != 1 || bias.cols() != a.cols()) {
     throw std::invalid_argument("autograd::add_row_bias: bias debe tener forma (1, a.cols()).");
   }
@@ -344,8 +316,6 @@ TensorT<Scalar> add_row_bias(const TensorT<Scalar>& a, const TensorT<Scalar>& bi
 
 template <typename Scalar>
 TensorT<Scalar> sum(const TensorT<Scalar>& a) {
-  detail::ensure_cpu_op(a, "autograd::sum");
-
   using Mat = MatrixT<Scalar>;
   Mat res(1, 1);
   res(0, 0) = a.empty() ? Scalar{0} : a.const_view().sum();
@@ -365,7 +335,6 @@ TensorT<Scalar> sum(const TensorT<Scalar>& a) {
 
 template <typename Scalar>
 TensorT<Scalar> mean(const TensorT<Scalar>& a) {
-  detail::ensure_cpu_op(a, "autograd::mean");
   if (a.empty()) {
     throw std::invalid_argument("autograd::mean: el tensor debe contener al menos un elemento.");
   }
@@ -424,8 +393,6 @@ TensorT<Scalar> operator*(Scalar s, const TensorT<Scalar>& a) {
 template <typename Scalar>
 TensorT<Scalar> activate(const TensorT<Scalar>& z, Activation act,
                          detail::type_identity_t<Scalar> leaky_alpha = kDefaultLeakyAlpha<Scalar>) {
-  detail::ensure_cpu_op(z, "autograd::activate");
-
   using Mat = MatrixT<Scalar>;
   Mat res(z.rows(), z.cols());
   if (!z.empty()) {
@@ -485,7 +452,6 @@ TensorT<Scalar> softmax(const TensorT<Scalar>& z) {
 template <typename Scalar>
 TensorT<Scalar> compute_loss(const TensorT<Scalar>& y_true, const TensorT<Scalar>& y_pred, Loss loss_type,
                              detail::type_identity_t<Scalar> huber_delta = kDefaultHuberDelta<Scalar>) {
-  detail::ensure_same_device_cpu(y_true, y_pred, "autograd::compute_loss");
   if (y_true.requires_grad()) {
     throw std::invalid_argument("autograd::compute_loss: y_true es un objetivo fijo y no admite "
                                 "requires_grad=true.");

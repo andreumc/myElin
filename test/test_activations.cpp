@@ -11,9 +11,6 @@ using myelin::activation_forward;
 using myelin::Loss;
 using myelin::Matrixd;
 using myelin::MatrixT;
-using myelin::Optimizer;
-using myelin::SequentialModeld;
-using myelin::TrainingConfigd;
 
 namespace {
 
@@ -177,30 +174,45 @@ void test_views_empty_and_errors() {
 }
 
 void test_sequential_with_new_activations() {
+  namespace data = myelin::data;
+  namespace nn = myelin::nn;
+  namespace optim = myelin::optim;
+
   Matrixd X(4, 2);
   X << 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0;
 
   Matrixd y(4, 1);
   y << 0.0, 1.0, 1.0, 0.0;
 
-  TrainingConfigd cfg;
-  cfg.loss = Loss::BinaryCrossEntropy;
-  cfg.optimizer = Optimizer::Adam;
-  cfg.learning_rate = 0.03;
+  data::TensorDatasetd ds(X, y);
+  nn::FitConfigd cfg;
   cfg.epochs = 500;
   cfg.batch_size = 0;
-  cfg.seed = 42;
+  cfg.shuffle = false;
+  cfg.seed = 42ULL;
   cfg.verbose = false;
 
   for (Activation hidden : {Activation::LeakyReLU, Activation::Tanh}) {
-    SequentialModeld model;
-    model.add_layer(2, 8, hidden);
-    model.add_layer(8, 1, Activation::Sigmoid);
-    model.fit(X, y, cfg);
+    nn::manual_seed(42ULL);
+    nn::Sequentiald model;
+    if (hidden == Activation::LeakyReLU) {
+      model.emplace<nn::Lineard>(2, 8, true, nn::InitScheme::HeUniform)
+          .emplace<nn::LeakyReLUd>();
+    } else {
+      model.emplace<nn::Lineard>(2, 8, true, nn::InitScheme::XavierUniform)
+          .emplace<nn::Tanhd>();
+    }
+    model.emplace<nn::Lineard>(8, 1, true, nn::InitScheme::XavierUniform)
+        .emplace<nn::Sigmoidd>();
 
-    const Matrixd preds = model.predict(X);
+    optim::Adamd opt(model.parameters(), 0.03);
+    nn::Trainerd trainer(model, opt, Loss::BinaryCrossEntropy);
+    trainer.fit(ds, cfg);
+
+    const Matrixd preds = trainer.predict(X);
     for (Eigen::Index i = 0; i < 4; ++i) {
-      check(std::isfinite(preds(i, 0)) && ((preds(i, 0) > 0.5) == (y(i, 0) > 0.5)),
+      check(std::isfinite(preds(i, 0)) &&
+                ((preds(i, 0) > 0.5) == (y(i, 0) > 0.5)),
             "XOR debe converger con LeakyReLU y Tanh");
     }
   }

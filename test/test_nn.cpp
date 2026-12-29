@@ -309,6 +309,45 @@ void test_sequential_and_training() {
       "Sequential::at fuera de rango debe lanzar out_of_range");
 }
 
+void test_eval_and_train_mode_guards() {
+  nn::Sequentiald model;
+  model.emplace<nn::Lineard>(2, 4)
+      .emplace<nn::BatchNorm1dd>(4)
+      .emplace<nn::Dropoutd>(0.3);
+
+  check(model.is_training() && model[1]->is_training() &&
+            model[2]->is_training(),
+        "El modelo debe iniciar en modo train()");
+
+  {
+    nn::EvalGuard eg(model);
+    check(!model.is_training() && !model[1]->is_training() &&
+              !model[2]->is_training(),
+          "EvalGuard debe pasar el modelo y subcapas a eval()");
+    {
+      nn::TrainModeGuard tg(model, true);
+      check(model.is_training() && model[2]->is_training(),
+            "TrainModeGuard(true) anidado debe reactivar train()");
+    }
+    check(!model.is_training() && !model[2]->is_training(),
+          "Al salir de TrainModeGuard debe restaurarse eval()");
+  }
+  check(model.is_training() && model[1]->is_training() &&
+            model[2]->is_training(),
+        "Al salir de EvalGuard debe restaurarse train()");
+
+  // Seguridad frente a excepciones (desde estado previo eval())
+  model.eval();
+  try {
+    nn::TrainModeGuard tg(model, true);
+    check(model.is_training(), "TrainModeGuard activo antes de lanzar");
+    throw std::runtime_error("boom");
+  } catch (const std::runtime_error &) {
+  }
+  check(!model.is_training() && !model[2]->is_training(),
+        "TrainModeGuard debe restaurar el modo previo tras excepción");
+}
+
 } // namespace
 
 int main() {
@@ -316,6 +355,7 @@ int main() {
   test_activation_modules();
   test_dropout_module();
   test_sequential_and_training();
+  test_eval_and_train_mode_guards();
 
   if (g_failures > 0) {
     std::cerr << "test_nn: " << g_failures << " fallos.\n";

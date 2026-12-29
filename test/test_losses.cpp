@@ -14,9 +14,6 @@ using myelin::loss_and_grad;
 using myelin::loss_value;
 using myelin::Matrixd;
 using myelin::MatrixT;
-using myelin::Optimizer;
-using myelin::SequentialModeld;
-using myelin::TrainingConfigd;
 
 namespace {
 
@@ -247,99 +244,98 @@ void test_validations() {
   check_throws_invalid_arg(
       [&]() { (void)loss_value<double>(a, a, Loss::Huber, std::numeric_limits<double>::quiet_NaN()); },
       "huber_delta NaN debe lanzar invalid_argument");
-
-  // SequentialModel debe rechazar pérdidas con logits sobre salida no lineal
-  Matrixd X(2, 2);
-  X << 0.0, 1.0, 1.0, 0.0;
-  Matrixd y1(2, 1);
-  y1 << 0.0, 1.0;
-
-  SequentialModeld bad_bce;
-  bad_bce.add_layer(2, 1, Activation::Sigmoid);
-  TrainingConfigd cfg;
-  cfg.loss = Loss::BCEWithLogits;
-  cfg.epochs = 10;
-  cfg.verbose = false;
-  check_throws_invalid_arg([&]() { bad_bce.fit(X, y1, cfg); },
-                           "BCEWithLogits con salida Sigmoid debe lanzar invalid_argument");
-
-  Matrixd y3(2, 3);
-  y3 << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0;
-  SequentialModeld bad_ce;
-  bad_ce.add_layer(2, 3, Activation::Softmax);
-  cfg.loss = Loss::SoftmaxCrossEntropy;
-  check_throws_invalid_arg([&]() { bad_ce.fit(X, y3, cfg); },
-                           "SoftmaxCrossEntropy con salida Softmax debe lanzar invalid_argument");
 }
 
 void test_sequential_with_fused_losses() {
-  // 1) XOR con BCEWithLogits + capa de salida Linear
-  Matrixd X_xor(4, 2);
-  X_xor << 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0;
-  Matrixd y_xor(4, 1);
-  y_xor << 0.0, 1.0, 1.0, 0.0;
+  namespace data = myelin::data;
+  namespace nn = myelin::nn;
+  namespace optim = myelin::optim;
 
-  SequentialModeld xor_model;
-  xor_model.add_layer(2, 8, Activation::Tanh);
-  xor_model.add_layer(8, 1, Activation::Linear);
-
-  TrainingConfigd cfg;
-  cfg.loss = Loss::BCEWithLogits;
-  cfg.optimizer = Optimizer::Adam;
-  cfg.learning_rate = 0.05;
+  nn::FitConfigd cfg;
   cfg.epochs = 400;
   cfg.batch_size = 0;
-  cfg.seed = 42;
+  cfg.shuffle = false;
+  cfg.seed = 42ULL;
   cfg.verbose = false;
 
-  xor_model.fit(X_xor, y_xor, cfg);
-  const Matrixd xor_logits = xor_model.predict(X_xor);
-  for (Eigen::Index i = 0; i < 4; ++i) {
-    check(std::isfinite(xor_logits(i, 0)), "Logit XOR finito");
-    check((xor_logits(i, 0) > 0.0) == (y_xor(i, 0) > 0.5), "XOR con BCEWithLogits debe clasificar correctamente");
+  // 1) XOR con BCEWithLogits + salida lineal
+  {
+    Matrixd X_xor(4, 2);
+    X_xor << 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0;
+    Matrixd y_xor(4, 1);
+    y_xor << 0.0, 1.0, 1.0, 0.0;
+
+    nn::manual_seed(42ULL);
+    nn::Sequentiald xor_model;
+    xor_model.emplace<nn::Lineard>(2, 8, true, nn::InitScheme::XavierUniform)
+        .emplace<nn::Tanhd>()
+        .emplace<nn::Lineard>(8, 1, true, nn::InitScheme::XavierUniform);
+
+    optim::Adamd opt(xor_model.parameters(), 0.05);
+    nn::Trainerd trainer(xor_model, opt, Loss::BCEWithLogits);
+    data::TensorDatasetd ds(X_xor, y_xor);
+    trainer.fit(ds, cfg);
+
+    const Matrixd xor_logits = trainer.predict(X_xor);
+    for (Eigen::Index i = 0; i < 4; ++i) {
+      check(std::isfinite(xor_logits(i, 0)), "Logit XOR finito");
+      check((xor_logits(i, 0) > 0.0) == (y_xor(i, 0) > 0.5),
+            "XOR con BCEWithLogits debe clasificar correctamente");
+    }
   }
 
   // 2) Clasificación multiclase (3 clusters separables) con SoftmaxCrossEntropy
-  Matrixd X_mc(6, 2);
-  X_mc << -2.0, -2.0, -1.8, -2.2, 2.0, -2.0, 2.2, -1.7, 0.0, 2.2, -0.2, 2.0;
+  {
+    Matrixd X_mc(6, 2);
+    X_mc << -2.0, -2.0, -1.8, -2.2, 2.0, -2.0, 2.2, -1.7, 0.0, 2.2, -0.2, 2.0;
+    Matrixd y_mc(6, 3);
+    y_mc << 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0, 1.0;
 
-  Matrixd y_mc(6, 3);
-  y_mc << 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0;
+    nn::manual_seed(42ULL);
+    nn::Sequentiald mc_model;
+    mc_model.emplace<nn::Lineard>(2, 3, true, nn::InitScheme::XavierUniform);
 
-  SequentialModeld mc_model;
-  mc_model.add_layer(2, 3, Activation::Linear);
+    optim::Adamd opt(mc_model.parameters(), 0.05);
+    nn::Trainerd trainer(mc_model, opt, Loss::SoftmaxCrossEntropy);
+    data::TensorDatasetd ds(X_mc, y_mc);
+    cfg.epochs = 300;
+    trainer.fit(ds, cfg);
 
-  cfg.loss = Loss::SoftmaxCrossEntropy;
-  cfg.learning_rate = 0.05;
-  cfg.epochs = 300;
-  mc_model.fit(X_mc, y_mc, cfg);
-
-  const Matrixd mc_logits = mc_model.predict(X_mc);
-  for (Eigen::Index i = 0; i < X_mc.rows(); ++i) {
-    Eigen::Index pred_cls = 0;
-    Eigen::Index true_cls = 0;
-    mc_logits.row(i).maxCoeff(&pred_cls);
-    y_mc.row(i).maxCoeff(&true_cls);
-    check(pred_cls == true_cls, "Multiclase con SoftmaxCrossEntropy debe acertar todas las muestras");
+    const Matrixd mc_logits = trainer.predict(X_mc);
+    for (Eigen::Index i = 0; i < X_mc.rows(); ++i) {
+      Eigen::Index pred_cls = 0;
+      Eigen::Index true_cls = 0;
+      mc_logits.row(i).maxCoeff(&pred_cls);
+      y_mc.row(i).maxCoeff(&true_cls);
+      check(pred_cls == true_cls,
+            "Multiclase con SoftmaxCrossEntropy debe acertar todas las muestras");
+    }
   }
 
   // 3) Regresión con Huber
-  Matrixd X_reg(5, 1);
-  X_reg << -2.0, -1.0, 0.0, 1.0, 2.0;
-  Matrixd y_reg(5, 1);
-  y_reg << -3.0, -1.0, 1.0, 3.0, 5.0; // y = 2x + 1
+  {
+    Matrixd X_reg(5, 1);
+    X_reg << -2.0, -1.0, 0.0, 1.0, 2.0;
+    Matrixd y_reg(5, 1);
+    y_reg << -3.0, -1.0, 1.0, 3.0, 5.0; // y = 2x + 1
 
-  SequentialModeld reg_model;
-  reg_model.add_layer(1, 1, Activation::Linear);
-  cfg.loss = Loss::Huber;
-  cfg.huber_delta = 1.0;
-  cfg.learning_rate = 0.05;
-  cfg.epochs = 400;
-  reg_model.fit(X_reg, y_reg, cfg);
+    nn::manual_seed(42ULL);
+    nn::Sequentiald reg_model;
+    reg_model.emplace<nn::Lineard>(1, 1, true, nn::InitScheme::XavierUniform);
 
-  const Matrixd reg_preds = reg_model.predict(X_reg);
-  const double err = (reg_preds - y_reg).cwiseAbs().maxCoeff();
-  check(std::isfinite(err) && err < 1e-2, "Regresión lineal con Huber debe converger");
+    optim::Adamd opt(reg_model.parameters(), 0.05);
+    nn::Trainerd trainer(reg_model, opt, Loss::Huber);
+    data::TensorDatasetd ds(X_reg, y_reg);
+    cfg.epochs = 400;
+    cfg.huber_delta = 1.0;
+    trainer.fit(ds, cfg);
+
+    const Matrixd reg_preds = trainer.predict(X_reg);
+    const double err = (reg_preds - y_reg).cwiseAbs().maxCoeff();
+    check(std::isfinite(err) && err < 1e-2,
+          "Regresión lineal con Huber debe converger");
+  }
 }
 
 } // namespace

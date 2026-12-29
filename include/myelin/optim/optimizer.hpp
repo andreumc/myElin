@@ -69,9 +69,6 @@ public:
       if (!p.impl()) {
         throw std::invalid_argument("Optimizer: parámetro con impl nula.");
       }
-      if (!p.is_cpu()) {
-        throw std::runtime_error("Optimizer: los parámetros deben estar en CPU.");
-      }
       if (!seen.insert(p.impl().get()).second) {
         throw std::invalid_argument("Optimizer: parámetro duplicado en la lista.");
       }
@@ -102,9 +99,6 @@ public:
 
 protected:
   static bool is_updatable(const TensorType& p) {
-    if (!p.is_cpu()) {
-      throw std::runtime_error("Optimizer::step: todos los parámetros deben estar en CPU.");
-    }
     return p.requires_grad() && p.has_grad() && !p.empty();
   }
 
@@ -124,9 +118,6 @@ Scalar clip_grad_norm(std::vector<TensorT<Scalar>>& params, detail::type_identit
 
   double total_norm_sq = 0.0;
   for (const auto& p : params) {
-    if (!p.is_cpu()) {
-      throw std::runtime_error("clip_grad_norm: los parámetros deben estar en CPU.");
-    }
     if (p.has_grad() && !p.empty()) {
       total_norm_sq += p.const_grad().template cast<double>().squaredNorm();
     }
@@ -161,9 +152,6 @@ void clip_grad_value(std::vector<TensorT<Scalar>>& params, detail::type_identity
   detail::validate_non_negative(clip_value, "clip_grad_value: clip_value");
 
   for (auto& p : params) {
-    if (!p.is_cpu()) {
-      throw std::runtime_error("clip_grad_value: los parámetros deben estar en CPU.");
-    }
     if (p.has_grad() && !p.empty()) {
       p.grad() = p.grad().cwiseMax(-clip_value).cwiseMin(clip_value);
     }

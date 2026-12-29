@@ -158,9 +158,6 @@ double mse(const Eigen::MatrixBase<DerivedA> &y_true,
 
 template <typename Scalar>
 double mse(const TensorT<Scalar> &y_true, const TensorT<Scalar> &y_pred) {
-  if (!y_true.is_cpu() || !y_pred.is_cpu()) {
-    throw std::runtime_error("metrics::mse: los tensores deben estar en CPU.");
-  }
   return mse(y_true.const_view(), y_pred.const_view());
 }
 
@@ -186,9 +183,6 @@ double mae(const Eigen::MatrixBase<DerivedA> &y_true,
 
 template <typename Scalar>
 double mae(const TensorT<Scalar> &y_true, const TensorT<Scalar> &y_pred) {
-  if (!y_true.is_cpu() || !y_pred.is_cpu()) {
-    throw std::runtime_error("metrics::mae: los tensores deben estar en CPU.");
-  }
   return mae(y_true.const_view(), y_pred.const_view());
 }
 
@@ -213,10 +207,6 @@ double r2_score(const Eigen::MatrixBase<DerivedA> &y_true,
 
 template <typename Scalar>
 double r2_score(const TensorT<Scalar> &y_true, const TensorT<Scalar> &y_pred) {
-  if (!y_true.is_cpu() || !y_pred.is_cpu()) {
-    throw std::runtime_error(
-        "metrics::r2_score: los tensores deben estar en CPU.");
-  }
   return r2_score(y_true.const_view(), y_pred.const_view());
 }
 
@@ -337,10 +327,6 @@ double accuracy_score(const Eigen::MatrixBase<DerivedA> &y_true_oh,
 template <typename Scalar>
 double accuracy_score(const TensorT<Scalar> &y_true_oh,
                       const TensorT<Scalar> &scores) {
-  if (!y_true_oh.is_cpu() || !scores.is_cpu()) {
-    throw std::runtime_error(
-        "metrics::accuracy_score: los tensores deben estar en CPU.");
-  }
   return accuracy_score(y_true_oh.const_view(), scores.const_view());
 }
 
@@ -362,10 +348,6 @@ classification_report(const Eigen::MatrixBase<DerivedA> &y_true_oh,
 template <typename Scalar>
 ClassificationReport classification_report(const TensorT<Scalar> &y_true_oh,
                                            const TensorT<Scalar> &scores) {
-  if (!y_true_oh.is_cpu() || !scores.is_cpu()) {
-    throw std::runtime_error(
-        "metrics::classification_report: los tensores deben estar en CPU.");
-  }
   return classification_report(y_true_oh.const_view(), scores.const_view());
 }
 
@@ -385,10 +367,6 @@ double binary_accuracy(const Eigen::MatrixBase<DerivedA> &y_true,
 template <typename Scalar>
 double binary_accuracy(const TensorT<Scalar> &y_true,
                        const TensorT<Scalar> &y_pred, double threshold = 0.5) {
-  if (!y_true.is_cpu() || !y_pred.is_cpu()) {
-    throw std::runtime_error(
-        "metrics::binary_accuracy: los tensores deben estar en CPU.");
-  }
   return binary_accuracy(y_true.const_view(), y_pred.const_view(), threshold);
 }
 
@@ -411,11 +389,6 @@ ClassificationReport
 binary_classification_report(const TensorT<Scalar> &y_true,
                              const TensorT<Scalar> &y_pred,
                              double threshold = 0.5) {
-  if (!y_true.is_cpu() || !y_pred.is_cpu()) {
-    throw std::runtime_error(
-        "metrics::binary_classification_report: los tensores deben estar en "
-        "CPU.");
-  }
   return binary_classification_report(y_true.const_view(), y_pred.const_view(),
                                       threshold);
 }

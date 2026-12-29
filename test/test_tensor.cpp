@@ -8,8 +8,6 @@
 #include <myelin/core/gradcheck.hpp>
 
 using myelin::check_gradient;
-using myelin::Device;
-using myelin::device_name;
 using myelin::Matrixd;
 using myelin::MatrixT;
 using myelin::Tensord;
@@ -46,7 +44,7 @@ void test_factories_and_handle_semantics() {
 
   const Ten z = Ten::zeros(2, 3);
   check(z.rows() == 2 && z.cols() == 3 && z.size() == 6 && !z.empty(), "zeros: forma incorrecta");
-  check(z.is_cpu() && !z.is_cuda() && !z.is_view(), "zeros: metadatos de dispositivo/vista incorrectos");
+  check(!z.is_view(), "zeros: metadatos de vista incorrectos");
   check(!z.requires_grad() && !z.has_grad(), "zeros: requires_grad y has_grad deben ser false por defecto");
   check(z.const_view().isZero(), "zeros: los elementos deben ser 0");
 
@@ -132,15 +130,8 @@ void test_gradients_and_gradcheck_interop() {
   check(res.passed, "Tensor debe interoperar directamente con check_gradient");
 }
 
-void test_device_and_validations() {
+void test_validations() {
   Tensord t = Tensord::ones(2, 2);
-  check(std::string(device_name(t.device())) == "CPU", "device_name(CPU) incorrecto");
-
-  Tensord same = t.to(Device::CPU);
-  check(same.same_storage(t), "to(CPU) sobre tensor CPU debe ser no-op");
-
-  check_throws<std::runtime_error>([&]() { (void)t.to(Device::CUDA); },
-                                   "to(CUDA) sin soporte CUDA debe lanzar runtime_error");
 
   check_throws<std::invalid_argument>([]() { (void)Tensord::zeros(-1, 2); },
                                       "Dimensiones negativas deben lanzar invalid_argument");
@@ -171,7 +162,7 @@ int main() {
   test_external_zero_copy_view<float>();
   test_external_zero_copy_view<double>();
   test_gradients_and_gradcheck_interop();
-  test_device_and_validations();
+  test_validations();
 
   if (g_failures > 0) {
     std::cerr << "test_tensor: " << g_failures << " fallos.\n";

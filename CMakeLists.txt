@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(myelin VERSION 1.1.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -21,13 +21,14 @@ set(CMAKE_EXE_LINKER_FLAGS_SANITIZE "-fsanitize=address,undefined")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -fno-math-errno -DNDEBUG")
 set(CMAKE_CXX_FLAGS_BENCH "-O3 -march=native -fno-math-errno -DNDEBUG")
 
-find_package(Eigen3 3.3 REQUIRED NO_MODULE)
+find_package(Eigen3 3.4 REQUIRED NO_MODULE)
 
 set(MYELIN_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wformat=2)
 
 # Capa core (tipos y utilidades header-only)
 add_library(myelin_core INTERFACE)
 add_library(myelin::core ALIAS myelin_core)
+target_compile_features(myelin_core INTERFACE cxx_std_20)
 target_include_directories(myelin_core INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
@@ -63,22 +64,16 @@ add_library(myelin_optim INTERFACE)
 add_library(myelin::optim ALIAS myelin_optim)
 target_link_libraries(myelin_optim INTERFACE myelin::autograd)
 
-# Capa nn (modelos y entrenamiento)
-add_library(myelin_nn STATIC
-    src/nn/sequential.cpp
-)
+# Capa nn (módulos diferenciables y Trainer header-only)
+add_library(myelin_nn INTERFACE)
 add_library(myelin::nn ALIAS myelin_nn)
-target_link_libraries(myelin_nn PUBLIC
+target_link_libraries(myelin_nn INTERFACE
     myelin::core
     myelin::autograd
     myelin::optim
     myelin::data
     myelin::metrics
 )
-target_compile_options(myelin_nn PRIVATE ${MYELIN_WARNINGS})
-if(NOT _myelin_use_openmp)
-  target_compile_options(myelin_nn PRIVATE -Wno-unknown-pragmas)
-endif()
 
 # Target paraguas
 add_library(myelin_lib INTERFACE)

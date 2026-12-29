@@ -27,6 +27,7 @@ class ModuleT {
   static_assert(is_supported_scalar_v<Scalar>, "myelin::nn solo soporta float y double.");
 
 public:
+  using ScalarType = Scalar;
   using TensorType = TensorT<Scalar>;
   using MatrixType = MatrixT<Scalar>;
 
@@ -75,5 +76,44 @@ protected:
 using Modulef = ModuleT<float>;
 using Moduled = ModuleT<double>;
 using Module = Modulef;
+
+// Guard RAII para fijar temporalmente el modo train/eval de un módulo
+template <FloatingScalar Scalar> class TrainModeGuard {
+public:
+  TrainModeGuard(ModuleT<Scalar> &model, bool target_mode)
+      : model_(model), prev_(model.is_training()) {
+    model_.train(target_mode);
+  }
+
+  ~TrainModeGuard() { model_.train(prev_); }
+
+  TrainModeGuard(const TrainModeGuard &) = delete;
+  TrainModeGuard &operator=(const TrainModeGuard &) = delete;
+  TrainModeGuard(TrainModeGuard &&) = delete;
+  TrainModeGuard &operator=(TrainModeGuard &&) = delete;
+
+private:
+  ModuleT<Scalar> &model_;
+  bool prev_;
+};
+
+template <typename M>
+TrainModeGuard(M &, bool) -> TrainModeGuard<typename M::ScalarType>;
+
+// Pone temporalmente el módulo en modo eval() y restaura el modo previo al salir
+template <FloatingScalar Scalar> class EvalGuard {
+public:
+  explicit EvalGuard(ModuleT<Scalar> &model) : guard_(model, false) {}
+
+  EvalGuard(const EvalGuard &) = delete;
+  EvalGuard &operator=(const EvalGuard &) = delete;
+  EvalGuard(EvalGuard &&) = delete;
+  EvalGuard &operator=(EvalGuard &&) = delete;
+
+private:
+  TrainModeGuard<Scalar> guard_;
+};
+
+template <typename M> EvalGuard(M &) -> EvalGuard<typename M::ScalarType>;
 
 } // namespace myelin::nn
