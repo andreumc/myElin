@@ -25,3 +25,4 @@
 #include <myelin/optim/rmsprop.hpp>
 #include <myelin/optim/scheduler.hpp>
 #include <myelin/optim/sgd.hpp>
+#include <myelin/version.hpp>

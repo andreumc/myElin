@@ -32,3 +32,37 @@ jobs:
 
       - name: Test (${{ matrix.preset }})
         run: ctest --preset ${{ matrix.preset }}
+
+  packaging:
+    name: Packaging (install/find_package + FetchContent)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libeigen3-dev
+
+      - name: Configure & Install myElin
+        run: |
+          cmake -S . -B build/pkg -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DMYELIN_BUILD_TESTS=OFF -DMYELIN_BUILD_EXAMPLES=OFF \
+            -DMYELIN_BUILD_PROGRESSION=OFF -DMYELIN_BUILD_APP=OFF
+          cmake --install build/pkg --prefix "${RUNNER_TEMP}/myelin-prefix"
+
+      - name: Verify find_package(myelin 2.0)
+        run: |
+          cmake -S examples/consumer_cmake -B build/consumer-find -G Ninja \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/myelin-prefix"
+          cmake --build build/consumer-find
+          ./build/consumer-find/consumer_demo
+
+      - name: Verify FetchContent (local SOURCE_DIR)
+        run: |
+          cmake -S examples/consumer_cmake -B build/consumer-fetch -G Ninja \
+            -DUSE_FETCHCONTENT=ON -DMYELIN_FETCH_SOURCE_DIR="${GITHUB_WORKSPACE}"
+          cmake --build build/consumer-fetch
+          ./build/consumer-fetch/consumer_demo
