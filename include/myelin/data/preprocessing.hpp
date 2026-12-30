@@ -82,6 +82,31 @@ public:
     }
   }
 
+  static StandardScalerT from_stats(RowVectorType mean, RowVectorType std_dev,
+                                    Scalar eps = static_cast<Scalar>(1e-8)) {
+    StandardScalerT scaler(eps);
+    if (mean.cols() == 0 || mean.cols() != std_dev.cols()) {
+      throw std::invalid_argument(
+          "data::StandardScaler::from_stats: mean y std_dev deben tener la "
+          "misma longitud > 0.");
+    }
+    if (!mean.allFinite() || !std_dev.allFinite() ||
+        (std_dev.array() < Scalar{0}).any()) {
+      throw std::invalid_argument(
+          "data::StandardScaler::from_stats: mean debe ser finito y std_dev "
+          "finito y >= 0.");
+    }
+    scaler.mean_ = std::move(mean);
+    scaler.std_ = std::move(std_dev);
+    scaler.scale_.resize(scaler.std_.cols());
+    for (Eigen::Index c = 0; c < scaler.std_.cols(); ++c) {
+      scaler.scale_(c) =
+          (scaler.std_(c) > scaler.eps_) ? scaler.std_(c) : Scalar{1};
+    }
+    scaler.fitted_ = true;
+    return scaler;
+  }
+
   StandardScalerT &fit(const Eigen::Ref<const MatrixType> &X) {
     if (X.rows() == 0 || X.cols() == 0) {
       throw std::invalid_argument(
@@ -178,6 +203,7 @@ public:
   Eigen::Index num_features() const noexcept {
     return fitted_ ? mean_.cols() : 0;
   }
+  Scalar eps() const noexcept { return eps_; }
 
   const RowVectorType &mean() const {
     ensure_fitted("StandardScaler::mean");

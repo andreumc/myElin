@@ -1,54 +1,62 @@
 # myElin
 
-**myElin** (inspirada en la mielina —*my-Elin*— por su foco en redes neuronales
-compactas, rápidas y limpias) es una librería **C++20 *header-only*** apoyada en
+**myElin** (inspirada en la mielina —_my-Elin_— por su foco en redes neuronales
+compactas, rápidas y limpias) es una librería **C++20 _header-only_** apoyada en
 Eigen3 con una doble vertiente acoplada:
 
 1. **Entrenamiento compacto y numéricamente verificable en 2D sobre CPU/Eigen**,
-   con *autograd* dinámico, `gradcheck` en `double`, validación cruzada contra
+   con _autograd_ dinámico, `gradcheck` en `double`, validación cruzada contra
    PyTorch `float64` y CI 100 % verificado bajo `ASan`/`UBSan`.
-2. **Motor de inferencia CPU ligero, determinista y *zero-allocation***
+2. **Motor de inferencia CPU ligero, determinista y _zero-allocation_**
    orientado a despliegue en tiempo real en robótica, sensores, control y
-   sistemas embebidos (en desarrollo en `v2.1.0`–`v2.2.0`).
+   sistemas embebidos.
 
 > **Alcance y ecosistema:** `myElin` se centra exclusivamente en redes
-> compactas 2D sobre CPU. La visión 2D y el entrenamiento acelerado en GPU
-> (CUDA, `cuBLAS` y *kernels* propios) vivirán en el repositorio compañero
-> **`myElinCU`**, conectado con `myElin` mediante el formato binario `.myelin`
-> y los mismos *fixtures* de paridad `float64`. Los modelos clásicos de ML
-> tabular quedan separados en la rama en C
-> ([`mini_ml_c`](https://github.com/andreumc/mini_ml_c) / `loCus`), sin
-> interoperabilidad acoplada.
+> neuronales compactas (2D) sobre CPU. El aprendizaje profundo a mayor escala,
+> y el soporte GPU/visión quedan fuera de este repositorio
+> (actualmente planteado como `myElinCU`). Por su parte, los modelos
+> clásicos de ML tabular residen en la rama en C
+> ([`mini_ml_c`](https://github.com/andreumc/mini_ml_c) / `loCus`). Las tres
+> piezas se mantienen independientes, con la intención de compartir un formato
+> binario ligero y genérico (independiente de Eigen y CUDA) para facilitar el
+> despliegue de modelos compactos en sistemas embebidos y microcontroladores.
 
 ## Características (`v2.0.0`)
 
-- **100 % *header-only* en C++20** bajo `include/myelin/` con 7 targets CMake
+- **100 % _header-only_ en C++20** bajo `include/myelin/` con 8 targets CMake
   exportables (`myelin::core`, `myelin::autograd`, `myelin::optim`,
-  `myelin::data`, `myelin::metrics`, `myelin::nn`, `myelin::myelin`) sin forzar
-  dependencias de OpenMP al consumidor.
-- **Motor de *autograd* dinámico** (`TensorT<Scalar>` sobre matrices `RowMajor`
+  `myelin::data`, `myelin::metrics`, `myelin::nn`, `myelin::io`,
+  `myelin::myelin`) sin forzar dependencias de OpenMP al consumidor.
+- **Motor de _autograd_ dinámico** (`TensorT<Scalar>` sobre matrices `RowMajor`
   en `float`/`double`, vistas externas sin copia, operadores diferenciables,
   activaciones y pérdidas fusionadas, `NoGradGuard` RAII y exportación a
   Graphviz `.dot`).
-- **Optimizadores y *LR schedulers* (`myelin::optim`):** `SGD` (momentum,
+- **Optimizadores y _LR schedulers_ (`myelin::optim`):** `SGD` (momentum,
   dampening, Nesterov, weight decay), `RMSprop` (estándar, `centered`,
   momentum), `Adam` (L2 acoplado), `AdamW` (weight decay desacoplado), recorte
-  de gradientes (`clip_grad_norm`, `clip_grad_value`) y *schedulers*
+  de gradientes (`clip_grad_norm`, `clip_grad_value`) y _schedulers_
   (`ConstantLR`, `StepLR`, `ExponentialLR`, `LinearWarmupLR`,
-  `CosineAnnealingLR` con *warmup*).
+  `CosineAnnealingLR` con _warmup_).
 - **Capas modulares y bucle de entrenamiento (`myelin::nn`):** `Module`,
   `Linear` (inicialización He/Xavier/Zeros), `ReLU`, `LeakyReLU`, `Sigmoid`,
   `Tanh`, `Softmax`, `Dropout` invertido, `BatchNorm1d` (con corrección de
-  Bessel en *running stats*), `LayerNorm`, `Sequential`, guards RAII
-  (`TrainModeGuard` / `EvalGuard`) y `Trainer` con validación, *early stopping*
+  Bessel en _running stats_), `LayerNorm`, `Sequential`, guards RAII
+  (`TrainModeGuard` / `EvalGuard`) y `Trainer` con validación, _early stopping_
   (restaurando pesos y buffers de `BatchNorm1d`), `partial_fit` e historial CSV.
 - **Datos y métricas (`myelin::data`, `myelin::metrics`):** `TensorDataset`,
   `train_val_split`, `DataLoader` con barajado determinista, `StandardScaler`,
   `MinMaxScaler`, lectura/escritura CSV sin dependencias, `MSE`/`RMSE`/`MAE`/
   $R^2$, `accuracy`, matriz de confusión y `ClassificationReport`.
+- **Serialización binaria versionada (`myelin::io`, formato `.myelin` v1):**
+  cabecera autocontenida `myelin_format.hpp` sin dependencias de Eigen ni
+  CUDA (_little-endian_, IEEE-754, secciones TLV extensibles, tensores
+  `rank + shape[]`, validación anti-OOM y pie `CRC32` IEEE 802.3), más
+  `save_model`/`load_model` para modelos `Sequential`, buffers de
+  `BatchNorm1d`, `StandardScaler` opcional y metadatos.
 - **Verificación estricta:** `gradcheck` por diferencias finitas centradas en
   `double`, paridad numérica `float64` frente a PyTorch (5 suites en CTest sin
-  requerir Python en CI), suite de **15 tests** en `release` y `sanitize`
+  requerir Python en CI), suite de **17 tests** (incluida compilación aislada
+  de `myelin_format.hpp` sin Eigen) en `release` y `sanitize`
   (`ASan` + `UBSan`), 7 hitos ejecutables en `progression/` y empaquetado CMake
   verificado en GitHub Actions (`find_package` + `FetchContent`).
 
@@ -81,6 +89,9 @@ myElin/
 │       │   ├── dataloader.hpp         # DataLoaderT con range-for, shuffle determinista y drop_last
 │       │   ├── dataset.hpp            # BatchT, DatasetT, TensorDatasetT y train_val_split
 │       │   └── preprocessing.hpp      # StandardScaler, MinMaxScaler, one_hot_encode y argmax_rows
+│       ├── io/
+│       │   ├── myelin_format.hpp      # Formato binario .myelin v1 autocontenido (sin Eigen)
+│       │   └── serializer.hpp         # Serialización/carga de Sequential y StandardScaler
 │       ├── metrics/
 │       │   └── metrics.hpp            # MSE, RMSE, MAE, R2, confusion_matrix y ClassificationReport
 │       ├── nn/
@@ -107,7 +118,7 @@ myElin/
 ├── test/
 │   ├── fixtures/
 │   │   └── pytorch_reference.txt      # Fixture float64 versionado (PyTorch)
-│   └── test_*.cpp                     # Suite de 15 tests unitarios en CTest
+│   └── test_*.cpp                     # Suite de 17 tests unitarios en CTest
 ├── .gitignore
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -237,37 +248,21 @@ Cualquier tensor resultante de operaciones diferenciables puede exportarse a
 ./build/release/example_autograd_dot --diamond | dot -Tsvg -o /tmp/diamond.svg
 ```
 
-## Hoja de ruta
+## Versiones y dirección actual
 
-- **v1.1.0 (completada):** modularización en `include/myelin/`, precisión
+- **v1.1.0 (publicada):** modularización en `include/myelin/`, precisión
   parametrizada (`float`/`double`), activaciones estables, pérdidas fusionadas y
   `gradcheck` en `double`.
-- **v2.0.0 (completada):** librería 100 % *header-only* en C++20, motor de
-  *autograd* dinámico + `NoGradGuard` + exportación `.dot`, optimizadores
-  (`SGD`/`RMSprop`/`Adam`/`AdamW`, *clipping*, *LR schedulers*), capas modulares
-  (`Linear`, `Dropout`, `BatchNorm1d`, `LayerNorm`, `Sequential`, `EvalGuard`),
-  `DataLoader`/CSV/scalers/métricas, `Trainer` (*early stopping*, `partial_fit`),
-  paridad `float64` contra PyTorch y empaquetado CMake (`install`/`FetchContent`).
-- **v2.1.0:** formato binario versionado `.myelin` v1 (cabecera autocontenida
-  sin Eigen/CUDA, *little-endian*, `rank+shape`, secciones etiquetadas y
-  `CRC32`), exportador oficial desde PyTorch (`state_dict` -> `.myelin`) y
-  checkpoints completos con reanudación exacta bit a bit.
-- **v2.2.0:** plegado algebraico (`StandardScaler`/`BatchNorm1d` -> `Linear`,
-  poda de `Dropout`), cuantización PTQ `int8 -> int32` desacoplada de `TensorT`,
-  `InferenceEngine` *zero-allocation* verificado en CI (0 reservas en *heap*),
-  benchmarks de latencia `p50`/`p95`/`p99` + RSS y ejemplo *end-to-end* de
-  robótica/sensores.
-- **v3.0.0:** grafos no secuenciales (`register_module`, `Residual`/`ResMLP`,
-  multi-cabeza), `GELU` exacto/`SiLU`/`RMSNorm`, ergonomía con `std::span` y
-  modelos de señales en tiempo real (`GRUCell` y `Conv1D` causal).
-- **v3.1.0:** planificador estático de arena alineada para DAGs en
-  `InferenceEngine`, compilador AOT `myelin-codegen` (`.myelin` -> `.hpp` con
-  pesos `constexpr` en `.rodata`), QAT (`FakeQuant`/`STE`) y fachada opcional
-  C-ABI (`c_api.h`).
-- **v3.2.0:** algoritmos especializados para redes compactas (`L-BFGS` y
-  `Levenberg-Marquardt` sobre `Eigen::LDLT`, pérdida NLL gaussiana
-  heterocedástica, `EnsembleEngine` para incertidumbre/OOD y
-  `DistillationLoss`).
+- **v2.0.0 (publicada):** librería 100 % _header-only_ en C++20, _autograd_
+  dinámico (`NoGradGuard`, exportación `.dot`), optimizadores y _LR schedulers_,
+  capas modulares (`Linear`, `Dropout`, `BatchNorm1d`, `LayerNorm`,
+  `Sequential`, `EvalGuard`), `DataLoader`/CSV/scalers/métricas, `Trainer`
+  (_early stopping_, `partial_fit`), paridad `float64` contra PyTorch y
+  empaquetado CMake (`install`/`FetchContent`).
+
+La línea actual de trabajo se centra en serialización binaria/exportación desde
+PyTorch, _checkpoints_ de entrenamiento e inferencia CPU sin asignaciones
+dinámicas.
 
 ## Licencia
 

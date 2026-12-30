@@ -83,6 +83,12 @@ target_link_libraries(myelin_nn INTERFACE
     myelin::metrics
 )
 
+# Capa io (formato binario .myelin v1 y serialización)
+add_library(myelin_io INTERFACE)
+add_library(myelin::io ALIAS myelin_io)
+set_target_properties(myelin_io PROPERTIES EXPORT_NAME io)
+target_link_libraries(myelin_io INTERFACE myelin::nn)
+
 # Target paraguas
 add_library(myelin_lib INTERFACE)
 add_library(myelin::myelin ALIAS myelin_lib)
@@ -94,6 +100,7 @@ target_link_libraries(myelin_lib INTERFACE
     myelin::data
     myelin::metrics
     myelin::nn
+    myelin::io
 )
 
 # --- Target interno privado (warnings + OpenMP opcional solo para binarios del repo) ---
@@ -136,11 +143,23 @@ if(MYELIN_BUILD_TESTS)
       test_norm_data
       test_data_metrics
       test_trainer
+      test_io
   )
     add_executable(${test_name} test/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE myelin::myelin myelin_internal_opts)
     add_test(NAME ${test_name} COMMAND ${test_name})
   endforeach()
+
+  # Verifica en CI que myelin_format.hpp compila 100 % aislado sin Eigen
+  add_executable(test_format_standalone test/test_format_standalone.cpp)
+  target_include_directories(test_format_standalone PRIVATE
+      "${CMAKE_CURRENT_SOURCE_DIR}/include"
+  )
+  target_compile_features(test_format_standalone PRIVATE cxx_std_20)
+  target_compile_options(test_format_standalone PRIVATE
+      -Wall -Wextra -Wpedantic -Wshadow -Wformat=2
+  )
+  add_test(NAME test_format_standalone COMMAND test_format_standalone)
 
   add_executable(test_pytorch_parity test/test_pytorch_parity.cpp)
   target_link_libraries(test_pytorch_parity PRIVATE myelin::myelin myelin_internal_opts)
@@ -189,6 +208,7 @@ if(MYELIN_INSTALL)
       myelin_data
       myelin_metrics
       myelin_nn
+      myelin_io
       myelin_lib
       EXPORT myelinTargets
   )
