@@ -52,13 +52,16 @@ Eigen3 con una doble vertiente acoplada:
   CUDA (_little-endian_, IEEE-754, secciones TLV extensibles, tensores
   `rank + shape[]`, validación anti-OOM y pie `CRC32` IEEE 802.3), más
   `save_model`/`load_model` para modelos `Sequential`, buffers de
-  `BatchNorm1d`, `StandardScaler` opcional y metadatos.
+  `BatchNorm1d`, `StandardScaler` opcional, metadatos y exportador oficial
+  desde PyTorch (`scripts/export_pytorch_to_myelin.py`) con carga verificada en
+  CTest para `float32` y `float64`.
 - **Verificación estricta:** `gradcheck` por diferencias finitas centradas en
   `double`, paridad numérica `float64` frente a PyTorch (5 suites en CTest sin
-  requerir Python en CI), suite de **17 tests** (incluida compilación aislada
-  de `myelin_format.hpp` sin Eigen) en `release` y `sanitize`
-  (`ASan` + `UBSan`), 7 hitos ejecutables en `progression/` y empaquetado CMake
-  verificado en GitHub Actions (`find_package` + `FetchContent`).
+  requerir Python en CI), suite de **18 tests** (incluida compilación aislada
+  de `myelin_format.hpp` sin Eigen e importación `.myelin` desde PyTorch) en
+  `release` y `sanitize` (`ASan` + `UBSan`), 7 hitos ejecutables en
+  `progression/` y empaquetado CMake verificado en GitHub Actions
+  (`find_package` + `FetchContent`).
 
 ## Estructura del proyecto
 
@@ -112,13 +115,17 @@ myElin/
 │       └── version.hpp                # Macros y constantes constexpr de versión (2.0.0)
 ├── progression/                       # 7 hitos ejecutables que muestran la evolución histórica
 ├── scripts/
+│   ├── export_pytorch_to_myelin.py    # Exportador oficial PyTorch -> .myelin v1 y generador de fixtures
 │   └── generate_pytorch_reference.py  # Generador determinista del fixture PyTorch float64
 ├── src/
 │   └── main.cpp                       # Demo mínima ejecutable (XOR con nn::Sequential y Trainer)
 ├── test/
 │   ├── fixtures/
+│   │   ├── pytorch_model_f32.myelin   # Modelo PyTorch exportado a .myelin v1 (float32)
+│   │   ├── pytorch_model_f64.myelin   # Modelo PyTorch exportado a .myelin v1 (float64)
+│   │   ├── pytorch_model_io.txt       # Entradas y salidas de referencia PyTorch para importación
 │   │   └── pytorch_reference.txt      # Fixture float64 versionado (PyTorch)
-│   └── test_*.cpp                     # Suite de 17 tests unitarios en CTest
+│   └── test_*.cpp                     # Suite de 18 tests unitarios en CTest
 ├── .gitignore
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -166,6 +173,7 @@ Para regenerarlo localmente con PyTorch instalado:
 
 ```bash
 python3 scripts/generate_pytorch_reference.py
+python3 scripts/export_pytorch_to_myelin.py --generate-fixtures
 ```
 
 Para exponer `compile_commands.json` a `clangd` en la raíz del repositorio:

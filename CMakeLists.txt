@@ -167,6 +167,13 @@ if(MYELIN_BUILD_TESTS)
       MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
   )
   add_test(NAME test_pytorch_parity COMMAND test_pytorch_parity)
+
+  add_executable(test_pytorch_import test/test_pytorch_import.cpp)
+  target_link_libraries(test_pytorch_import PRIVATE myelin::myelin myelin_internal_opts)
+  target_compile_definitions(test_pytorch_import PRIVATE
+      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  )
+  add_test(NAME test_pytorch_import COMMAND test_pytorch_import)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)
