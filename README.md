@@ -23,10 +23,11 @@ Eigen3 con una doble vertiente acoplada:
 
 ## Características (`v2.1.0`)
 
-- **100 % _header-only_ en C++20** bajo `include/myelin/` con 8 targets CMake
+- **100 % _header-only_ en C++20** bajo `include/myelin/` con 9 targets CMake
   exportables (`myelin::core`, `myelin::autograd`, `myelin::optim`,
   `myelin::data`, `myelin::metrics`, `myelin::nn`, `myelin::io`,
-  `myelin::myelin`) sin forzar dependencias de OpenMP al consumidor.
+  `myelin::infer`, `myelin::myelin`) sin forzar dependencias de OpenMP al
+  consumidor.
 - **Motor de _autograd_ dinámico** (`TensorT<Scalar>` sobre matrices `RowMajor`
   en `float`/`double`, vistas externas sin copia, operadores diferenciables,
   activaciones y pérdidas fusionadas, `NoGradGuard` RAII y exportación a
@@ -57,13 +58,19 @@ Eigen3 con una doble vertiente acoplada:
   CTest para `float32` y `float64`, y checkpoints completos
   (`save_checkpoint`/`load_checkpoint` para modelo, optimizadores, _LR
   schedulers_, `Trainer`/`EarlyStopping` y PRNG con `prng_id` explícito).
+- **Plegado algebraico para inferencia (`myelin::infer`):** `fold_model()`
+  poda capas `Dropout`, absorbe `BatchNorm1d` (con o sin parámetros afines)
+  en su `Linear` inmediatamente anterior y pliega `StandardScaler` en la
+  primera `Linear` (conservando etapa afín explícita cuando no son
+  adyacentes), manteniendo compatibilidad directa con `.myelin` v1.
 - **Verificación estricta:** `gradcheck` por diferencias finitas centradas en
   `double`, paridad numérica `float64` frente a PyTorch (5 suites en CTest sin
-  requerir Python en CI), suite de **19 tests** (incluida compilación aislada
-  de `myelin_format.hpp` sin Eigen, importación `.myelin` desde PyTorch y
-  reanudación exacta de checkpoints) en `release` y `sanitize`
-  (`ASan` + `UBSan`), 7 hitos ejecutables en `progression/` y empaquetado CMake
-  verificado en GitHub Actions (`find_package` + `FetchContent`).
+  requerir Python en CI), suite de **20 tests** (incluida compilación aislada
+  de `myelin_format.hpp` sin Eigen, importación `.myelin` desde PyTorch,
+  reanudación exacta de checkpoints y plegado algebraico) en `release` y
+  `sanitize` (`ASan` + `UBSan`), 7 hitos ejecutables en `progression/` y
+  empaquetado CMake verificado en GitHub Actions (`find_package` +
+  `FetchContent`).
 
 ## Estructura del proyecto
 
@@ -95,6 +102,8 @@ myElin/
 │       │   ├── dataloader.hpp         # DataLoaderT con range-for, shuffle determinista y drop_last
 │       │   ├── dataset.hpp            # BatchT, DatasetT, TensorDatasetT y train_val_split
 │       │   └── preprocessing.hpp      # StandardScaler, MinMaxScaler, one_hot_encode y argmax_rows
+│       ├── infer/
+│       │   └── folding.hpp            # Plegado algebraico (Dropout, BatchNorm1d, StandardScaler)
 │       ├── io/
 │       │   ├── checkpoint.hpp         # Checkpoints completos (.myelin + CheckpointState)
 │       │   ├── myelin_format.hpp      # Formato binario .myelin v1 autocontenido (sin Eigen)
@@ -129,7 +138,7 @@ myElin/
 │   │   ├── pytorch_model_f64.myelin   # Modelo PyTorch exportado a .myelin v1 (float64)
 │   │   ├── pytorch_model_io.txt       # Entradas y salidas de referencia PyTorch para importación
 │   │   └── pytorch_reference.txt      # Fixture float64 versionado (PyTorch)
-│   └── test_*.cpp                     # Suite de 19 tests unitarios en CTest
+│   └── test_*.cpp                     # Suite de 20 tests unitarios en CTest
 ├── .gitignore
 ├── CMakeLists.txt
 ├── CMakePresets.json

@@ -89,6 +89,12 @@ add_library(myelin::io ALIAS myelin_io)
 set_target_properties(myelin_io PROPERTIES EXPORT_NAME io)
 target_link_libraries(myelin_io INTERFACE myelin::nn)
 
+# Capa infer (plegado algebraico, cuantización e inferencia CPU)
+add_library(myelin_infer INTERFACE)
+add_library(myelin::infer ALIAS myelin_infer)
+set_target_properties(myelin_infer PROPERTIES EXPORT_NAME infer)
+target_link_libraries(myelin_infer INTERFACE myelin::io)
+
 # Target paraguas
 add_library(myelin_lib INTERFACE)
 add_library(myelin::myelin ALIAS myelin_lib)
@@ -101,6 +107,7 @@ target_link_libraries(myelin_lib INTERFACE
     myelin::metrics
     myelin::nn
     myelin::io
+    myelin::infer
 )
 
 # --- Target interno privado (warnings + OpenMP opcional solo para binarios del repo) ---
@@ -175,6 +182,13 @@ if(MYELIN_BUILD_TESTS)
       MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
   )
   add_test(NAME test_pytorch_import COMMAND test_pytorch_import)
+
+  add_executable(test_folding test/test_folding.cpp)
+  target_link_libraries(test_folding PRIVATE myelin::myelin myelin_internal_opts)
+  target_compile_definitions(test_folding PRIVATE
+      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  )
+  add_test(NAME test_folding COMMAND test_folding)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)
@@ -217,6 +231,7 @@ if(MYELIN_INSTALL)
       myelin_metrics
       myelin_nn
       myelin_io
+      myelin_infer
       myelin_lib
       EXPORT myelinTargets
   )
