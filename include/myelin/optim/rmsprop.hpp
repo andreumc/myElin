@@ -25,6 +25,13 @@ public:
   using MatrixType = typename Base::MatrixType;
   using ConfigType = RMSpropConfigT<Scalar>;
 
+  struct ParamState {
+    MatrixType square_avg;
+    MatrixType grad_avg;
+    MatrixType momentum_buf;
+    bool initialized = false;
+  };
+
   RMSpropT(std::vector<TensorType> params, const ConfigType& cfg = {})
       : Base(std::move(params), cfg.learning_rate), alpha_(cfg.alpha), eps_(cfg.eps), weight_decay_(cfg.weight_decay),
         momentum_(cfg.momentum), centered_(cfg.centered), states_(this->params_.size()) {
@@ -94,14 +101,38 @@ public:
   Scalar momentum() const noexcept { return momentum_; }
   bool centered() const noexcept { return centered_; }
 
-private:
-  struct ParamState {
-    MatrixType square_avg;
-    MatrixType grad_avg;
-    MatrixType momentum_buf;
-    bool initialized = false;
-  };
+  const std::vector<ParamState> &states() const noexcept { return states_; }
 
+  void set_states(std::vector<ParamState> new_states) {
+    if (new_states.size() != this->params_.size()) {
+      throw std::invalid_argument(
+          "RMSprop::set_states: el número de estados no coincide con params.");
+    }
+    for (std::size_t i = 0; i < new_states.size(); ++i) {
+      const auto &st = new_states[i];
+      if (!st.initialized) {
+        continue;
+      }
+      const Eigen::Index r = this->params_[i].rows();
+      const Eigen::Index c = this->params_[i].cols();
+      if (st.square_avg.rows() != r || st.square_avg.cols() != c) {
+        throw std::invalid_argument(
+            "RMSprop::set_states: dimensiones de square_avg incompatibles.");
+      }
+      if (centered_ && (st.grad_avg.rows() != r || st.grad_avg.cols() != c)) {
+        throw std::invalid_argument(
+            "RMSprop::set_states: dimensiones de grad_avg incompatibles.");
+      }
+      if (momentum_ > Scalar{0} &&
+          (st.momentum_buf.rows() != r || st.momentum_buf.cols() != c)) {
+        throw std::invalid_argument(
+            "RMSprop::set_states: dimensiones de momentum_buf incompatibles.");
+      }
+    }
+    states_ = std::move(new_states);
+  }
+
+private:
   Scalar alpha_;
   Scalar eps_;
   Scalar weight_decay_;

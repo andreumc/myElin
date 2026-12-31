@@ -72,6 +72,17 @@ public:
   Scalar last_lr() const noexcept { return last_lr_; }
   std::size_t last_step() const noexcept { return last_step_; }
 
+  void restore_state(Scalar base_lr, Scalar last_lr, std::size_t last_step) {
+    scheduler_detail::validate_non_negative(base_lr,
+                                            "LRScheduler::restore_state base_lr");
+    scheduler_detail::validate_non_negative(last_lr,
+                                            "LRScheduler::restore_state last_lr");
+    base_lr_ = base_lr;
+    last_lr_ = last_lr;
+    last_step_ = last_step;
+    optimizer_.set_learning_rate(last_lr_);
+  }
+
 protected:
   virtual Scalar compute_lr(std::size_t step_idx) const = 0;
 

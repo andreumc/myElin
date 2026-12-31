@@ -25,6 +25,11 @@ public:
   using MatrixType = typename Base::MatrixType;
   using ConfigType = SGDConfigT<Scalar>;
 
+  struct ParamState {
+    MatrixType velocity;
+    bool initialized = false;
+  };
+
   SGDT(std::vector<TensorType> params, const ConfigType& cfg = {})
       : Base(std::move(params), cfg.learning_rate), momentum_(cfg.momentum), dampening_(cfg.dampening),
         weight_decay_(cfg.weight_decay), nesterov_(cfg.nesterov), states_(this->params_.size()) {
@@ -82,12 +87,26 @@ public:
   Scalar weight_decay() const noexcept { return weight_decay_; }
   bool nesterov() const noexcept { return nesterov_; }
 
-private:
-  struct ParamState {
-    MatrixType velocity;
-    bool initialized = false;
-  };
+  const std::vector<ParamState> &states() const noexcept { return states_; }
 
+  void set_states(std::vector<ParamState> new_states) {
+    if (new_states.size() != this->params_.size()) {
+      throw std::invalid_argument(
+          "SGD::set_states: el número de estados no coincide con params.");
+    }
+    for (std::size_t i = 0; i < new_states.size(); ++i) {
+      if (new_states[i].initialized) {
+        if (new_states[i].velocity.rows() != this->params_[i].rows() ||
+            new_states[i].velocity.cols() != this->params_[i].cols()) {
+          throw std::invalid_argument(
+              "SGD::set_states: dimensiones de velocity incompatibles.");
+        }
+      }
+    }
+    states_ = std::move(new_states);
+  }
+
+private:
   Scalar momentum_;
   Scalar dampening_;
   Scalar weight_decay_;

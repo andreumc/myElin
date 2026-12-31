@@ -27,6 +27,13 @@ public:
   using MatrixType = typename Base::MatrixType;
   using ConfigType = AdamConfigT<Scalar>;
 
+  struct ParamState {
+    MatrixType m;
+    MatrixType v;
+    std::size_t t = 0;
+    bool initialized = false;
+  };
+
   AdamT(std::vector<TensorType> params, const ConfigType& cfg = {})
       : Base(std::move(params), cfg.learning_rate), beta1_(cfg.beta1), beta2_(cfg.beta2), eps_(cfg.eps),
         weight_decay_(cfg.weight_decay), decoupled_weight_decay_(cfg.decoupled_weight_decay),
@@ -94,14 +101,30 @@ public:
   Scalar weight_decay() const noexcept { return weight_decay_; }
   bool decoupled_weight_decay() const noexcept { return decoupled_weight_decay_; }
 
-private:
-  struct ParamState {
-    MatrixType m;
-    MatrixType v;
-    std::size_t t = 0;
-    bool initialized = false;
-  };
+  const std::vector<ParamState> &states() const noexcept { return states_; }
 
+  void set_states(std::vector<ParamState> new_states) {
+    if (new_states.size() != this->params_.size()) {
+      throw std::invalid_argument(
+          "Adam::set_states: el número de estados no coincide con params.");
+    }
+    for (std::size_t i = 0; i < new_states.size(); ++i) {
+      const auto &st = new_states[i];
+      if (!st.initialized) {
+        continue;
+      }
+      const Eigen::Index r = this->params_[i].rows();
+      const Eigen::Index c = this->params_[i].cols();
+      if (st.m.rows() != r || st.m.cols() != c || st.v.rows() != r ||
+          st.v.cols() != c) {
+        throw std::invalid_argument(
+            "Adam::set_states: dimensiones de m/v incompatibles.");
+      }
+    }
+    states_ = std::move(new_states);
+  }
+
+private:
   Scalar beta1_;
   Scalar beta2_;
   Scalar eps_;

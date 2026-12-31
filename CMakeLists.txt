@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(myelin VERSION 2.0.0 LANGUAGES CXX)
+project(myelin VERSION 2.1.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -144,6 +144,7 @@ if(MYELIN_BUILD_TESTS)
       test_data_metrics
       test_trainer
       test_io
+      test_checkpoint
   )
     add_executable(${test_name} test/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE myelin::myelin myelin_internal_opts)

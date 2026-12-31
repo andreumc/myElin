@@ -7,9 +7,11 @@
 #include <numeric>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include <myelin/core/rng.hpp>
 #include <myelin/data/dataset.hpp>
 
 namespace myelin::data {
@@ -81,6 +83,15 @@ public:
   void reset_seed(std::uint64_t seed) {
     rng_.seed(seed);
     epoch_count_ = 0;
+  }
+
+  const std::mt19937_64 &rng() const noexcept { return rng_; }
+  void set_rng(const std::mt19937_64 &rng) { rng_ = rng; }
+  void set_epoch_count(std::size_t count) noexcept { epoch_count_ = count; }
+
+  std::string rng_state() const { return serialize_prng(rng_); }
+  void set_rng_state(const std::string &state) {
+    rng_ = deserialize_prng(state);
   }
 
   Iterator begin() {

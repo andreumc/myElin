@@ -2,8 +2,8 @@
 
 #include <myelin/myelin.hpp>
 
-static_assert(MYELIN_VERSION_MAJOR == 2 && MYELIN_VERSION_MINOR == 0,
-              "Se esperaba myElin v2.0.x");
+static_assert(MYELIN_VERSION_MAJOR == 2 && MYELIN_VERSION_MINOR >= 1,
+              "Se esperaba myElin v2.1+");
 static_assert(myelin::FloatingScalar<float> && myelin::FloatingScalar<double>);
 
 int main() {

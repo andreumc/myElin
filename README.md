@@ -21,7 +21,7 @@ Eigen3 con una doble vertiente acoplada:
 > binario ligero y genérico (independiente de Eigen y CUDA) para facilitar el
 > despliegue de modelos compactos en sistemas embebidos y microcontroladores.
 
-## Características (`v2.0.0`)
+## Características (`v2.1.0`)
 
 - **100 % _header-only_ en C++20** bajo `include/myelin/` con 8 targets CMake
   exportables (`myelin::core`, `myelin::autograd`, `myelin::optim`,
@@ -52,16 +52,18 @@ Eigen3 con una doble vertiente acoplada:
   CUDA (_little-endian_, IEEE-754, secciones TLV extensibles, tensores
   `rank + shape[]`, validación anti-OOM y pie `CRC32` IEEE 802.3), más
   `save_model`/`load_model` para modelos `Sequential`, buffers de
-  `BatchNorm1d`, `StandardScaler` opcional, metadatos y exportador oficial
+  `BatchNorm1d`, `StandardScaler` opcional, metadatos, exportador oficial
   desde PyTorch (`scripts/export_pytorch_to_myelin.py`) con carga verificada en
-  CTest para `float32` y `float64`.
+  CTest para `float32` y `float64`, y checkpoints completos
+  (`save_checkpoint`/`load_checkpoint` para modelo, optimizadores, _LR
+  schedulers_, `Trainer`/`EarlyStopping` y PRNG con `prng_id` explícito).
 - **Verificación estricta:** `gradcheck` por diferencias finitas centradas en
   `double`, paridad numérica `float64` frente a PyTorch (5 suites en CTest sin
-  requerir Python en CI), suite de **18 tests** (incluida compilación aislada
-  de `myelin_format.hpp` sin Eigen e importación `.myelin` desde PyTorch) en
-  `release` y `sanitize` (`ASan` + `UBSan`), 7 hitos ejecutables en
-  `progression/` y empaquetado CMake verificado en GitHub Actions
-  (`find_package` + `FetchContent`).
+  requerir Python en CI), suite de **19 tests** (incluida compilación aislada
+  de `myelin_format.hpp` sin Eigen, importación `.myelin` desde PyTorch y
+  reanudación exacta de checkpoints) en `release` y `sanitize`
+  (`ASan` + `UBSan`), 7 hitos ejecutables en `progression/` y empaquetado CMake
+  verificado en GitHub Actions (`find_package` + `FetchContent`).
 
 ## Estructura del proyecto
 
@@ -86,6 +88,7 @@ myElin/
 │       │   ├── activations.hpp        # Activaciones vectorizadas y derivadas
 │       │   ├── gradcheck.hpp          # Verificación numérica de gradientes (double)
 │       │   ├── losses.hpp             # Pérdidas de regresión y clasificación fusionada
+│       │   ├── rng.hpp                # prng_format_id y serialización portable de mt19937_64
 │       │   └── types.hpp              # Concept FloatingScalar, tipos RowMajor y traits
 │       ├── data/
 │       │   ├── csv.hpp                # parse_csv, load_csv, write_csv y constructores de dataset
@@ -93,6 +96,7 @@ myElin/
 │       │   ├── dataset.hpp            # BatchT, DatasetT, TensorDatasetT y train_val_split
 │       │   └── preprocessing.hpp      # StandardScaler, MinMaxScaler, one_hot_encode y argmax_rows
 │       ├── io/
+│       │   ├── checkpoint.hpp         # Checkpoints completos (.myelin + CheckpointState)
 │       │   ├── myelin_format.hpp      # Formato binario .myelin v1 autocontenido (sin Eigen)
 │       │   └── serializer.hpp         # Serialización/carga de Sequential y StandardScaler
 │       ├── metrics/
@@ -112,7 +116,7 @@ myElin/
 │       │   ├── scheduler.hpp          # Constant, Step, Exponential, LinearWarmup y CosineAnnealing
 │       │   └── sgd.hpp                # SGD (momentum, dampening, Nesterov, weight decay)
 │       ├── myelin.hpp                 # Cabecera paraguas de la API pública
-│       └── version.hpp                # Macros y constantes constexpr de versión (2.0.0)
+│       └── version.hpp                # Macros y constantes constexpr de versión (2.1.0)
 ├── progression/                       # 7 hitos ejecutables que muestran la evolución histórica
 ├── scripts/
 │   ├── export_pytorch_to_myelin.py    # Exportador oficial PyTorch -> .myelin v1 y generador de fixtures
@@ -125,7 +129,7 @@ myElin/
 │   │   ├── pytorch_model_f64.myelin   # Modelo PyTorch exportado a .myelin v1 (float64)
 │   │   ├── pytorch_model_io.txt       # Entradas y salidas de referencia PyTorch para importación
 │   │   └── pytorch_reference.txt      # Fixture float64 versionado (PyTorch)
-│   └── test_*.cpp                     # Suite de 18 tests unitarios en CTest
+│   └── test_*.cpp                     # Suite de 19 tests unitarios en CTest
 ├── .gitignore
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -267,10 +271,13 @@ Cualquier tensor resultante de operaciones diferenciables puede exportarse a
   `Sequential`, `EvalGuard`), `DataLoader`/CSV/scalers/métricas, `Trainer`
   (_early stopping_, `partial_fit`), paridad `float64` contra PyTorch y
   empaquetado CMake (`install`/`FetchContent`).
+- **v2.1.0 (publicada):** formato binario versionado `.myelin` v1
+  (`myelin_format.hpp` sin Eigen/CUDA + `CRC32`), serialización de modelos y
+  `StandardScaler`, exportador oficial desde PyTorch y checkpoints completos
+  con reanudación exacta bit a bit.
 
-La línea actual de trabajo se centra en serialización binaria/exportación desde
-PyTorch, _checkpoints_ de entrenamiento e inferencia CPU sin asignaciones
-dinámicas.
+La línea actual de trabajo se centra en plegado algebraico, cuantización
+`int8` e inferencia CPU sin asignaciones dinámicas.
 
 ## Licencia
 

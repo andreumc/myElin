@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <myelin/autograd/tensor.hpp>
+#include <myelin/core/rng.hpp>
 
 namespace myelin::nn {
 
@@ -19,6 +20,12 @@ inline std::mt19937_64& default_rng() {
 
 inline void manual_seed(std::uint64_t seed) {
   default_rng().seed(seed);
+}
+
+inline std::string get_rng_state() { return serialize_prng(default_rng()); }
+
+inline void set_rng_state(const std::string &state) {
+  default_rng() = deserialize_prng(state);
 }
 
 // Clase base para todas las capas y contenedores diferenciables de myelin::nn

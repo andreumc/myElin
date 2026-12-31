@@ -7,11 +7,13 @@
 #include <myelin/core/activations.hpp>
 #include <myelin/core/gradcheck.hpp>
 #include <myelin/core/losses.hpp>
+#include <myelin/core/rng.hpp>
 #include <myelin/core/types.hpp>
 #include <myelin/data/csv.hpp>
 #include <myelin/data/dataloader.hpp>
 #include <myelin/data/dataset.hpp>
 #include <myelin/data/preprocessing.hpp>
+#include <myelin/io/checkpoint.hpp>
 #include <myelin/io/myelin_format.hpp>
 #include <myelin/io/serializer.hpp>
 #include <myelin/metrics/metrics.hpp>

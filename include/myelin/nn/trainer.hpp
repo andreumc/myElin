@@ -10,6 +10,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -17,6 +18,7 @@
 
 #include <myelin/autograd/autograd.hpp>
 #include <myelin/autograd/no_grad.hpp>
+#include <myelin/core/rng.hpp>
 #include <myelin/data/dataloader.hpp>
 #include <myelin/metrics/metrics.hpp>
 #include <myelin/nn/module.hpp>
@@ -224,6 +226,16 @@ private:
 
 } // namespace trainer_detail
 
+template <typename Scalar> struct TrainerStateT {
+  std::size_t current_epoch = 0;
+  std::size_t no_improve_count = 0;
+  bool has_loader_rng = false;
+  std::string loader_rng_state;
+  std::vector<MatrixT<Scalar>> best_params;
+  std::vector<MatrixT<Scalar>> best_buffers;
+  FitHistory history;
+};
+
 // Bucle de entrenamiento y validación de alto nivel sobre myelin::nn
 template <typename Scalar>
 class TrainerT {
@@ -252,6 +264,7 @@ public:
   void reset_state() {
     current_epoch_ = 0;
     no_improve_count_ = 0;
+    has_loader_rng_ = false;
     best_params_.clear();
     best_buffers_.clear();
     history_ = FitHistory{};
@@ -328,6 +341,81 @@ public:
   std::size_t current_epoch() const noexcept { return current_epoch_; }
   Loss loss_type() const noexcept { return loss_type_; }
 
+  ModuleType &model() noexcept { return model_; }
+  const ModuleType &model() const noexcept { return model_; }
+  OptimizerType &optimizer() noexcept { return optimizer_; }
+  const OptimizerType &optimizer() const noexcept { return optimizer_; }
+  SchedulerType *scheduler() noexcept { return scheduler_; }
+  const SchedulerType *scheduler() const noexcept { return scheduler_; }
+
+  std::size_t no_improve_count() const noexcept { return no_improve_count_; }
+
+  bool restore_best() {
+    if (best_params_.empty()) {
+      return false;
+    }
+    restore_best_snapshot();
+    return true;
+  }
+
+  TrainerStateT<Scalar> state() const {
+    TrainerStateT<Scalar> st;
+    st.current_epoch = current_epoch_;
+    st.no_improve_count = no_improve_count_;
+    st.has_loader_rng = has_loader_rng_;
+    if (has_loader_rng_) {
+      st.loader_rng_state = serialize_prng(loader_rng_);
+    }
+    st.best_params = best_params_;
+    st.best_buffers = best_buffers_;
+    st.history = history_;
+    return st;
+  }
+
+  void set_state(TrainerStateT<Scalar> st) {
+    if (!st.best_params.empty()) {
+      const auto params = model_.parameters();
+      if (st.best_params.size() != params.size()) {
+        throw std::invalid_argument(
+            "nn::Trainer::set_state: número de best_params incompatible.");
+      }
+      for (std::size_t i = 0; i < params.size(); ++i) {
+        if (st.best_params[i].rows() != params[i].rows() ||
+            st.best_params[i].cols() != params[i].cols()) {
+          throw std::invalid_argument(
+              "nn::Trainer::set_state: forma de best_params incompatible.");
+        }
+      }
+    }
+    if (!st.best_buffers.empty()) {
+      const auto bufs = model_.buffers();
+      if (st.best_buffers.size() != bufs.size()) {
+        throw std::invalid_argument(
+            "nn::Trainer::set_state: número de best_buffers incompatible.");
+      }
+      for (std::size_t i = 0; i < bufs.size(); ++i) {
+        if (st.best_buffers[i].rows() != bufs[i].rows() ||
+            st.best_buffers[i].cols() != bufs[i].cols()) {
+          throw std::invalid_argument(
+              "nn::Trainer::set_state: forma de best_buffers incompatible.");
+        }
+      }
+    }
+
+    if (st.has_loader_rng) {
+      loader_rng_ = deserialize_prng(st.loader_rng_state);
+    }
+    has_loader_rng_ = st.has_loader_rng;
+    current_epoch_ = st.current_epoch;
+    no_improve_count_ = st.no_improve_count;
+    best_params_ = std::move(st.best_params);
+    best_buffers_ = std::move(st.best_buffers);
+    history_ = std::move(st.history);
+    if (history_.metric_name.empty()) {
+      history_.metric_name = trainer_detail::default_metric_name(loss_type_);
+    }
+  }
+
 private:
   void validate_config(const DatasetType& train_ds, const ConfigType& cfg, const DatasetType* val_ds) const {
     if (train_ds.empty()) {
@@ -382,8 +470,12 @@ private:
     validate_config(train_ds, cfg, val_ds);
 
     const std::size_t eff_bs = (cfg.batch_size == 0) ? train_ds.size() : cfg.batch_size;
-    const std::uint64_t loader_seed = cfg.seed + static_cast<std::uint64_t>(current_epoch_);
-    data::DataLoaderT<Scalar> train_loader(train_ds, eff_bs, cfg.shuffle, cfg.drop_last, loader_seed);
+    if (!has_loader_rng_) {
+      loader_rng_.seed(cfg.seed);
+      has_loader_rng_ = true;
+    }
+    data::DataLoaderT<Scalar> train_loader(train_ds, eff_bs, cfg.shuffle, cfg.drop_last, cfg.seed);
+    train_loader.set_rng(loader_rng_);
 
     if (train_loader.num_batches() == 0) {
       throw std::invalid_argument("nn::Trainer: batch_size > train_ds.size() con drop_last=true produce 0 lotes.");
@@ -448,9 +540,7 @@ private:
           history_.best_val_loss = val_res.loss;
           history_.best_epoch = current_epoch_;
           no_improve_count_ = 0;
-          if (cfg.restore_best_weights) {
-            capture_best_snapshot();
-          }
+          capture_best_snapshot();
         } else {
           ++no_improve_count_;
           if (cfg.patience > 0 && no_improve_count_ >= cfg.patience) {
@@ -484,6 +574,8 @@ private:
         std::cout << '\n';
       }
 
+      loader_rng_ = train_loader.rng();
+
       if (cfg.on_epoch_end) {
         cfg.on_epoch_end(log);
       }
@@ -511,6 +603,8 @@ private:
 
   std::size_t current_epoch_ = 0;
   std::size_t no_improve_count_ = 0;
+  std::mt19937_64 loader_rng_{42ULL};
+  bool has_loader_rng_ = false;
   std::vector<MatrixType> best_params_;
   std::vector<MatrixType> best_buffers_;
   FitHistory history_;

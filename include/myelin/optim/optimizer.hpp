@@ -93,6 +93,7 @@ public:
   }
 
   std::size_t step_count() const noexcept { return step_count_; }
+  void set_step_count(std::size_t count) noexcept { step_count_ = count; }
 
   const std::vector<TensorType>& parameters() const noexcept { return params_; }
   std::vector<TensorType>& parameters() noexcept { return params_; }
