@@ -11,6 +11,7 @@ else()
 endif()
 
 option(MYELIN_OPENMP "Habilitar paralelismo con OpenMP en binarios propios" ON)
+option(MYELIN_USE_PCH "Usar precompiled headers en binarios internos" ${MYELIN_IS_TOP_LEVEL})
 option(MYELIN_BUILD_APP "Compilar ejecutable demo myelin" ${MYELIN_IS_TOP_LEVEL})
 option(MYELIN_BUILD_TESTS "Compilar tests unitarios con CTest" ${MYELIN_IS_TOP_LEVEL})
 option(MYELIN_BUILD_EXAMPLES "Compilar ejemplos" ${MYELIN_IS_TOP_LEVEL})
@@ -26,7 +27,7 @@ if(MYELIN_IS_TOP_LEVEL)
 
   # Perfiles (Debug, Sanitize, Release, Bench)
   set(CMAKE_CXX_FLAGS_DEBUG "-O0 -g3 -fno-omit-frame-pointer")
-  set(CMAKE_CXX_FLAGS_SANITIZE "-O1 -g3 -fno-omit-frame-pointer -fno-optimize-sibling-calls -fsanitize=address,undefined")
+  set(CMAKE_CXX_FLAGS_SANITIZE "-O1 -g1 -fno-omit-frame-pointer -fno-optimize-sibling-calls -fsanitize=address,undefined")
   set(CMAKE_EXE_LINKER_FLAGS_SANITIZE "-fsanitize=address,undefined")
   set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -fno-math-errno -DNDEBUG")
   set(CMAKE_CXX_FLAGS_BENCH "-O3 -march=native -fno-math-errno -DNDEBUG")
@@ -117,6 +118,9 @@ if(MYELIN_BUILD_APP OR MYELIN_BUILD_TESTS OR MYELIN_BUILD_EXAMPLES OR MYELIN_BUI
   target_compile_options(myelin_internal_opts INTERFACE
       -Wall -Wextra -Wpedantic -Wshadow -Wformat=2
   )
+  target_compile_definitions(myelin_internal_opts INTERFACE
+      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  )
 
   string(TOLOWER "${CMAKE_BUILD_TYPE}" _myelin_build_type)
   if(MYELIN_OPENMP AND NOT _myelin_build_type STREQUAL "sanitize")
@@ -125,11 +129,28 @@ if(MYELIN_BUILD_APP OR MYELIN_BUILD_TESTS OR MYELIN_BUILD_EXAMPLES OR MYELIN_BUI
       target_link_libraries(myelin_internal_opts INTERFACE OpenMP::OpenMP_CXX)
     endif()
   endif()
+
+  if(MYELIN_USE_PCH)
+    set(_myelin_pch_stub "${CMAKE_CURRENT_BINARY_DIR}/myelin_pch_stub.cpp")
+    if(NOT EXISTS "${_myelin_pch_stub}")
+      file(WRITE "${_myelin_pch_stub}" "// Stub generado por CMake para el PCH interno de myElin.\n")
+    endif()
+    add_library(myelin_pch OBJECT "${_myelin_pch_stub}")
+    target_link_libraries(myelin_pch PRIVATE myelin::myelin myelin_internal_opts)
+    target_precompile_headers(myelin_pch PRIVATE <myelin/myelin.hpp>)
+  endif()
+
+  function(myelin_apply_pch target_name)
+    if(MYELIN_USE_PCH)
+      target_precompile_headers(${target_name} REUSE_FROM myelin_pch)
+    endif()
+  endfunction()
 endif()
 
 if(MYELIN_BUILD_APP)
   add_executable(myelin src/main.cpp)
   target_link_libraries(myelin PRIVATE myelin::myelin myelin_internal_opts)
+  myelin_apply_pch(myelin)
 endif()
 
 if(MYELIN_BUILD_TESTS)
@@ -152,13 +173,21 @@ if(MYELIN_BUILD_TESTS)
       test_trainer
       test_io
       test_checkpoint
+      test_pytorch_parity
+      test_pytorch_import
+      test_folding
+      test_quantization
   )
     add_executable(${test_name} test/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE myelin::myelin myelin_internal_opts)
+    # test_smoke compila siempre sin PCH para validar inclusión limpia de cabeceras
+    if(NOT test_name STREQUAL "test_smoke")
+      myelin_apply_pch(${test_name})
+    endif()
     add_test(NAME ${test_name} COMMAND ${test_name})
   endforeach()
 
-  # Verifica en CI que myelin_format.hpp compila 100 % aislado sin Eigen
+  # Verifica en CI que myelin_format.hpp compila 100 % aislado sin Eigen ni PCH
   add_executable(test_format_standalone test/test_format_standalone.cpp)
   target_include_directories(test_format_standalone PRIVATE
       "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -168,39 +197,12 @@ if(MYELIN_BUILD_TESTS)
       -Wall -Wextra -Wpedantic -Wshadow -Wformat=2
   )
   add_test(NAME test_format_standalone COMMAND test_format_standalone)
-
-  add_executable(test_pytorch_parity test/test_pytorch_parity.cpp)
-  target_link_libraries(test_pytorch_parity PRIVATE myelin::myelin myelin_internal_opts)
-  target_compile_definitions(test_pytorch_parity PRIVATE
-      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-  )
-  add_test(NAME test_pytorch_parity COMMAND test_pytorch_parity)
-
-  add_executable(test_pytorch_import test/test_pytorch_import.cpp)
-  target_link_libraries(test_pytorch_import PRIVATE myelin::myelin myelin_internal_opts)
-  target_compile_definitions(test_pytorch_import PRIVATE
-      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-  )
-  add_test(NAME test_pytorch_import COMMAND test_pytorch_import)
-
-  add_executable(test_folding test/test_folding.cpp)
-  target_link_libraries(test_folding PRIVATE myelin::myelin myelin_internal_opts)
-  target_compile_definitions(test_folding PRIVATE
-      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-  )
-  add_test(NAME test_folding COMMAND test_folding)
-
-  add_executable(test_quantization test/test_quantization.cpp)
-  target_link_libraries(test_quantization PRIVATE myelin::myelin myelin_internal_opts)
-  target_compile_definitions(test_quantization PRIVATE
-      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-  )
-  add_test(NAME test_quantization COMMAND test_quantization)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)
   add_executable(example_autograd_dot examples/autograd_dot.cpp)
   target_link_libraries(example_autograd_dot PRIVATE myelin::myelin myelin_internal_opts)
+  myelin_apply_pch(example_autograd_dot)
 endif()
 
 if(MYELIN_BUILD_PROGRESSION)
@@ -217,12 +219,14 @@ if(MYELIN_BUILD_PROGRESSION)
     list(GET prog_spec 1 prog_src)
     add_executable(${prog_target} ${prog_src})
     target_link_libraries(${prog_target} PRIVATE myelin::myelin myelin_internal_opts)
+    myelin_apply_pch(${prog_target})
   endforeach()
 endif()
 
 if(MYELIN_BUILD_BENCHMARKS)
   add_executable(bench_basic bench/bench_basic.cpp)
   target_link_libraries(bench_basic PRIVATE myelin::myelin myelin_internal_opts)
+  myelin_apply_pch(bench_basic)
 endif()
 
 # --- Instalación y exportación CMake ---

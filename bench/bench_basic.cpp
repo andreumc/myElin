@@ -1,4 +1,4 @@
-#include <Eigen/Dense>
+#include <Eigen/Core>
 #include <chrono>
 #include <cstddef>
 #include <iomanip>
