@@ -177,6 +177,7 @@ if(MYELIN_BUILD_TESTS)
       test_pytorch_import
       test_folding
       test_quantization
+      test_inference_engine
   )
     add_executable(${test_name} test/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE myelin::myelin myelin_internal_opts)
@@ -186,6 +187,12 @@ if(MYELIN_BUILD_TESTS)
     endif()
     add_test(NAME ${test_name} COMMAND ${test_name})
   endforeach()
+
+  # Compila sin PCH para que EIGEN_RUNTIME_NO_MALLOC y eigen_assert se apliquen antes de Eigen
+  add_executable(test_zero_alloc test/test_zero_alloc.cpp)
+  target_link_libraries(test_zero_alloc PRIVATE myelin::myelin myelin_internal_opts)
+  target_compile_definitions(test_zero_alloc PRIVATE EIGEN_RUNTIME_NO_MALLOC)
+  add_test(NAME test_zero_alloc COMMAND test_zero_alloc)
 
   # Verifica en CI que myelin_format.hpp compila 100 % aislado sin Eigen ni PCH
   add_executable(test_format_standalone test/test_format_standalone.cpp)

@@ -58,23 +58,27 @@ Eigen3 con una doble vertiente acoplada:
   CTest para `float32` y `float64`, y checkpoints completos
   (`save_checkpoint`/`load_checkpoint` para modelo, optimizadores, _LR
   schedulers_, `Trainer`/`EarlyStopping` y PRNG con `prng_id` explícito).
-- **Plegado algebraico y cuantización PTQ (`myelin::infer`):** `fold_model()`
-  poda capas `Dropout`, absorbe `BatchNorm1d` (con o sin parámetros afines)
-  en su `Linear` inmediatamente anterior y pliega `StandardScaler` en la
-  primera `Linear` (conservando etapa afín explícita cuando no son
-  adyacentes); `quantize_ptq()` añade cuantización `int8 -> int32` portable
-  desacoplada de `TensorT` (calibración `MinMax`/`Percentile`, pesos `int8`
-  simétricos _per-channel_, redondeo RNE, fusión `Linear -> ReLU`, protección
-  de canales muertos, _fallback_ FP32 para no linealidades y persistencia en
-  `.myelin` v1 mediante `SectionTag::QuantParams`).
+- **Plegado algebraico, cuantización PTQ e inferencia _zero-allocation_
+  (`myelin::infer`):** `fold_model()` poda capas `Dropout`, absorbe
+  `BatchNorm1d` (con o sin parámetros afines) en su `Linear` inmediatamente
+  anterior y pliega `StandardScaler` en la primera `Linear` (conservando etapa
+  afín explícita cuando no son adyacentes); `quantize_ptq()` añade cuantización
+  `int8 -> int32` portable desacoplada de `TensorT` (calibración
+  `MinMax`/`Percentile`, pesos `int8` simétricos _per-channel_, redondeo RNE,
+  fusión `Linear -> ReLU`, protección de canales muertos, _fallback_ FP32 para
+  no linealidades y persistencia en `.myelin` v1 mediante
+  `SectionTag::QuantParams`); `InferenceEngine` ofrece un camino plano sin
+  `TensorT` ni grafo, con buffers _ping-pong_ preasignados, API `std::span`
+  para FP32/FP64/INT8 y garantía de 0 asignaciones en heap verificada en CI.
 - **Verificación estricta:** `gradcheck` por diferencias finitas centradas en
   `double`, paridad numérica `float64` frente a PyTorch (5 suites en CTest sin
-  requerir Python en CI), suite de **21 tests** (incluida compilación aislada
+  requerir Python en CI), suite de **23 tests** (incluida compilación aislada
   de `myelin_format.hpp` sin Eigen, importación `.myelin` desde PyTorch,
-  reanudación exacta de checkpoints, plegado algebraico y PTQ `int8 -> int32`)
-  en `release` y `sanitize` (`ASan` + `UBSan`), 7 hitos ejecutables en
-  `progression/` y empaquetado CMake verificado en GitHub Actions
-  (`find_package` + `FetchContent`).
+  reanudación exacta de checkpoints, plegado algebraico, PTQ `int8 -> int32`,
+  `InferenceEngine` y verificación de 0 reservas en heap) en `release` y
+  `sanitize` (`ASan` + `UBSan`), 7 hitos ejecutables en `progression/` y
+  empaquetado CMake verificado en GitHub Actions (`find_package` +
+  `FetchContent`).
 
 ## Estructura del proyecto
 
@@ -107,6 +111,7 @@ myElin/
 │       │   ├── dataset.hpp            # BatchT, DatasetT, TensorDatasetT y train_val_split
 │       │   └── preprocessing.hpp      # StandardScaler, MinMaxScaler, one_hot_encode y argmax_rows
 │       ├── infer/
+│       │   ├── engine.hpp             # InferenceEngine zero-allocation (FP32/FP64/INT8, buffers ping-pong)
 │       │   ├── folding.hpp            # Plegado algebraico (Dropout, BatchNorm1d, StandardScaler)
 │       │   └── quantization.hpp       # Cuantización PTQ int8->int32, calibración y QuantParams .myelin
 │       ├── io/
@@ -143,7 +148,7 @@ myElin/
 │   │   ├── pytorch_model_f64.myelin   # Modelo PyTorch exportado a .myelin v1 (float64)
 │   │   ├── pytorch_model_io.txt       # Entradas y salidas de referencia PyTorch para importación
 │   │   └── pytorch_reference.txt      # Fixture float64 versionado (PyTorch)
-│   └── test_*.cpp                     # Suite de 21 tests unitarios en CTest
+│   └── test_*.cpp                     # Suite de 23 tests unitarios en CTest
 ├── .gitignore
 ├── CMakeLists.txt
 ├── CMakePresets.json

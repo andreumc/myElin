@@ -13,6 +13,7 @@
 #include <myelin/data/dataloader.hpp>
 #include <myelin/data/dataset.hpp>
 #include <myelin/data/preprocessing.hpp>
+#include <myelin/infer/engine.hpp>
 #include <myelin/infer/folding.hpp>
 #include <myelin/infer/quantization.hpp>
 #include <myelin/io/checkpoint.hpp>
