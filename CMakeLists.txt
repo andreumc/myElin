@@ -189,6 +189,13 @@ if(MYELIN_BUILD_TESTS)
       MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
   )
   add_test(NAME test_folding COMMAND test_folding)
+
+  add_executable(test_quantization test/test_quantization.cpp)
+  target_link_libraries(test_quantization PRIVATE myelin::myelin myelin_internal_opts)
+  target_compile_definitions(test_quantization PRIVATE
+      MYELIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  )
+  add_test(NAME test_quantization COMMAND test_quantization)
 endif()
 
 if(MYELIN_BUILD_EXAMPLES)

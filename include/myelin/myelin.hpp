@@ -14,6 +14,7 @@
 #include <myelin/data/dataset.hpp>
 #include <myelin/data/preprocessing.hpp>
 #include <myelin/infer/folding.hpp>
+#include <myelin/infer/quantization.hpp>
 #include <myelin/io/checkpoint.hpp>
 #include <myelin/io/myelin_format.hpp>
 #include <myelin/io/serializer.hpp>
