@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(myelin VERSION 2.1.0 LANGUAGES CXX)
+project(myelin VERSION 2.2.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -210,6 +210,10 @@ if(MYELIN_BUILD_EXAMPLES)
   add_executable(example_autograd_dot examples/autograd_dot.cpp)
   target_link_libraries(example_autograd_dot PRIVATE myelin::myelin myelin_internal_opts)
   myelin_apply_pch(example_autograd_dot)
+
+  add_executable(example_robotics_sensor_pipeline examples/robotics_sensor_pipeline.cpp)
+  target_link_libraries(example_robotics_sensor_pipeline PRIVATE myelin::myelin myelin_internal_opts)
+  myelin_apply_pch(example_robotics_sensor_pipeline)
 endif()
 
 if(MYELIN_BUILD_PROGRESSION)
@@ -221,6 +225,7 @@ if(MYELIN_BUILD_PROGRESSION)
       "prog_05_nn_modules;progression/05_nn_modules.cpp"
       "prog_06_norm_and_dataloader;progression/06_norm_and_dataloader.cpp"
       "prog_07_trainer_pipeline;progression/07_trainer_pipeline.cpp"
+      "prog_08_inference_int8;progression/08_inference_int8.cpp"
   )
     list(GET prog_spec 0 prog_target)
     list(GET prog_spec 1 prog_src)
@@ -234,6 +239,10 @@ if(MYELIN_BUILD_BENCHMARKS)
   add_executable(bench_basic bench/bench_basic.cpp)
   target_link_libraries(bench_basic PRIVATE myelin::myelin myelin_internal_opts)
   myelin_apply_pch(bench_basic)
+
+  add_executable(bench_inference bench/bench_inference.cpp)
+  target_link_libraries(bench_inference PRIVATE myelin::myelin myelin_internal_opts)
+  myelin_apply_pch(bench_inference)
 endif()
 
 # --- Instalación y exportación CMake ---

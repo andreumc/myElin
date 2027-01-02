@@ -1,13 +1,16 @@
+#include <array>
+#include <cmath>
 #include <iostream>
 
 #include <myelin/myelin.hpp>
 
-static_assert(MYELIN_VERSION_MAJOR == 2 && MYELIN_VERSION_MINOR >= 1,
-              "Se esperaba myElin v2.1+");
+static_assert(MYELIN_VERSION_MAJOR == 2 && MYELIN_VERSION_MINOR >= 2,
+              "Se esperaba myElin v2.2+");
 static_assert(myelin::FloatingScalar<float> && myelin::FloatingScalar<double>);
 
 int main() {
   namespace data = myelin::data;
+  namespace infer = myelin::infer;
   namespace metrics = myelin::metrics;
   namespace nn = myelin::nn;
   namespace optim = myelin::optim;
@@ -34,14 +37,18 @@ int main() {
   cfg.verbose = false;
   trainer.fit(ds, cfg);
 
-  nn::EvalGuard eval_guard(model);
-  myelin::NoGradGuard no_grad;
-  const myelin::Tensorf logits = model(myelin::Tensorf::from_matrix(X, false));
-  const double acc =
-      metrics::binary_accuracy(y, logits.const_view(), 0.0);
+  auto engine = infer::InferenceEngine::from_sequential(model);
+  myelin::Matrixf logits(4, 1);
+  for (Eigen::Index r = 0; r < 4; ++r) {
+    const std::array<float, 2> in_row = {X(r, 0), X(r, 1)};
+    std::array<float, 1> out_row = {0.0f};
+    engine.predict(in_row, out_row);
+    logits(r, 0) = out_row[0];
+  }
 
+  const double acc = metrics::binary_accuracy(y, logits, 0.0);
   std::cout << "consumer_demo (myElin v" << myelin::kVersionString
-            << ") | XOR accuracy: " << (acc * 100.0) << "%\n";
+            << ") | InferenceEngine XOR accuracy: " << (acc * 100.0) << "%\n";
 
   return (acc >= 0.99) ? 0 : 1;
 }

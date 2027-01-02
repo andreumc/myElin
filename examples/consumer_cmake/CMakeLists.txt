@@ -12,7 +12,7 @@ if(USE_FETCHCONTENT)
     FetchContent_Declare(
       myelin
       GIT_REPOSITORY https://github.com/andreumc/myElin.git
-      GIT_TAG v2.0.0
+      GIT_TAG v2.2.0
     )
   endif()
   FetchContent_MakeAvailable(myelin)
